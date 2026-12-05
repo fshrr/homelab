@@ -9,12 +9,13 @@
     signed_by: "https://pkgs.tailscale.com/stable/{{ ansible_distribution | lower }}/{{ ansible_distribution_release }}.noarmor.gpg"
     state: present
 
+# No cache_valid_time: this install follows a repo add; a cache refreshed by cloud-init within
+# the hour would hide the new repo.
 - name: Install tailscale
   ansible.builtin.apt:
     name: tailscale
     state: present
     update_cache: true
-    cache_valid_time: 3600
 
 - name: Ensure tailscaled is running
   ansible.builtin.service:
@@ -39,8 +40,15 @@
     - tailscale_status.BackendState | default('NoState') != 'Running'
     - tailscale_authkey | length == 0
 
+# Frozen before the block: a block's `when` is re-evaluated for every task inside it,
+# including `always`. Using the live status would turn false after the join re-reads it,
+# skipping the key-file cleanup.
+- name: Decide whether to join the tailnet
+  ansible.builtin.set_fact:
+    tailscale_needs_join: "{{ tailscale_status.BackendState | default('NoState') != 'Running' }}"
+
 - name: Join tailnet
-  when: tailscale_status.BackendState | default('NoState') != 'Running'
+  when: tailscale_needs_join | bool
   block:
     - name: Write auth key to a root-only file
       ansible.builtin.copy:

@@ -10,6 +10,8 @@
     signed_by: "https://download.docker.com/linux/{{ ansible_distribution | lower }}/gpg"
     state: present
 
+# No cache_valid_time: this install follows a repo add, and a cache refreshed by cloud-init
+# within the hour would hide the new repo ("No package matching 'docker-ce'").
 - name: Install Docker
   ansible.builtin.apt:
     name:
@@ -20,7 +22,6 @@
       - docker-compose-plugin
     state: present
     update_cache: true
-    cache_valid_time: 3600
 
 - name: Ensure docker is running
   ansible.builtin.service:

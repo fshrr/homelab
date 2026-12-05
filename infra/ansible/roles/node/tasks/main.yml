@@ -9,12 +9,14 @@
     signed_by: https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key
     state: present
 
+# No cache_valid_time: this install follows a repo add; a cache refreshed by cloud-init within
+# the hour hides NodeSource and apt installs Ubuntu's own nodejs (older, ships without npm).
+# latest, not present: upgrades a distro nodejs to the NodeSource build if one slipped in.
 - name: Install Node.js
   ansible.builtin.apt:
     name: nodejs
-    state: present
+    state: latest
     update_cache: true
-    cache_valid_time: 3600
 
 - name: Allow npm install scripts for native deps
   ansible.builtin.lineinfile:

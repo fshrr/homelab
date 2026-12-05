@@ -113,10 +113,13 @@ resource "proxmox_virtual_environment_vm" "code_box" {
 | Need VM's IP from tofu | `proxmox_cloned_vm` exposes no `ipv4_addresses` — use the legacy resource with a working agent, or DHCP reservation / DNS. |
 | Linked clone refuses storage | `full = false` needs thin-capable storage shared with template; full clone anywhere. |
 | Destroy hangs on running VM | Set `stop_on_destroy = true` (both resources). |
+| VM stopped after every host reboot | Proxmox `stopall`s guests on shutdown and only restarts `onboot: 1` ones. `proxmox_cloned_vm` can't set it: `qm set <vmid> --onboot 1` (legacy resource: `on_boot = true`). |
 | Static IP needed but using `proxmox_cloned_vm` | Not supported there; legacy resource `initialization.ip_config`, or `qm set <vmid> --ipconfig0 ip=...` out-of-band (drifts outside tofu). |
 
 ## Homelab conventions
 
 Node `methionine`; vars `proxmox_node`, `proxmox_bridge` in `infra/tofu/variables.tf`. VMIDs: 9000–9099 templates (registry in proxmox-cloud-template skill), 100–199 VMs. Current template 9000 (`ubuntu-cloud-26-04`) has **no guest agent** — agent-dependent features fail until it's rebuilt.
 
-Ansible post-provisioning: not yet — add here once `infra/ansible/` exists.
+Ansible post-provisioning: one playbook per VM group in `infra/ansible/playbooks/` (e.g. `claude-code.yml` for VM 113). No guest agent ⇒ find the DHCP IP via ping sweep + `ip neigh` on the node, then first run with `-e ansible_host=<ip>`; later runs use the MagicDNS name in `inventory/hosts.yml`.
+
+Existing tofu VMs: 113 `claude-code` (`claude-code.tf`, 4c/8G/40G on vms1).

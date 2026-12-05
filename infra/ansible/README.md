@@ -49,6 +49,26 @@ infisical run --path=/tailscale -- ansible-playbook playbooks/t3code.yml
 
 Idempotent; second run reports `changed=0`.
 
+### `playbooks/claude-code.yml` — Claude Code workstation
+
+Same baseline as t3code without the `t3code` role: a hardened Ubuntu VM you SSH into over Tailscale to run Claude Code. VM 113 is created by `infra/tofu/claude-code.tf`. Prereqs are the same as t3code (Tailscale OAuth key in Infisical at `/tailscale`, ACL `ssh` section for `tag:servers`).
+
+First run, before the VM is on the tailnet, point Ansible at its DHCP address:
+
+```bash
+infisical run --path=/tailscale -- ansible-playbook playbooks/claude-code.yml -e ansible_host=192.168.2.X
+```
+
+Afterwards the MagicDNS name in `inventory/hosts.yml` works and the flag can be dropped. Then `claude auth login` and `gh auth login` on the box.
+
+If `/tailscale` does not exist yet in Infisical, everything except the tailnet join can be applied first and the role re-run later:
+
+```bash
+ansible-playbook playbooks/claude-code.yml -e ansible_host=192.168.2.X --skip-tags tailscale
+```
+
+The `infisical run` commands here read the project id from `.infisical.json` in this directory.
+
 ## Updating pinned tools
 
 Versions and sha256 live in each role's `defaults/main.yml` (`terminal_*`, `cli_yazi_*`, `dev_tools_*`, `docker_lazydocker_*`, `node_pnpm_version`, `t3code_version`). Bump both lines, commit, re-run. Hashes come from each project's release checksum asset:

@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars ONLY to override a default. terraform.tfvars is gitignored.
+# proxmox_api_token + proxmox_endpoint come from Infisical, injected with:
+#   infisical run --path=/proxmox -- tofu <cmd>
+#
+# Defaults already match the current infra:
+#   proxmox_node         = "methionine"
+#   proxmox_bridge       = "vmbr0"
+#   vm_datastore         = "vms1"
+#   cloud_template_vm_id = 9000
+#
+# The VMs themselves (VMID, sizing) are defined directly in *.tf (e.g. claude-code.tf).
