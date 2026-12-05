@@ -1,0 +1,31 @@
+# profilarr.yml
+# Syncs quality profiles and custom formats to Radarr/Sonarr (replaces Recyclarr).
+# The optional profilarr-parser service is left out: it is only needed for
+# custom format / quality profile testing in the UI.
+networks:
+  tsdproxy:
+    external: true
+  arr:
+    external: true
+
+services:
+  profilarr:
+    image: ghcr.io/dictionarry-hub/profilarr:latest
+    container_name: profilarr
+    extends:
+      file: ../base.yml
+      service: base
+    volumes:
+      - ${APPDATA_PATH}/profilarr:/config
+    networks:
+      - tsdproxy
+      - arr
+    restart: unless-stopped
+    labels:
+      - tsdproxy.enable=true
+      - tsdproxy.name=profilarr
+      - tsdproxy.port.1=443/https:6868/http
+      - homepage.group=Arrs
+      - homepage.name=Profilarr
+      - homepage.icon=profilarr.png
+      - homepage.href=https://profilarr.fenrir-cardassian.ts.net

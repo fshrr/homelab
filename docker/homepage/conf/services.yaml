@@ -1,0 +1,19 @@
+---
+# https://gethomepage.dev/configs/services
+# Apps on this Docker host add themselves through `homepage.*` labels.
+# This file lists what runs elsewhere on the tailnet.
+- Media:
+    - Jellyfin:
+        icon: jellyfin.png
+        href: https://jellyfin.fenrir-cardassian.ts.net
+        description: Media server (LXC 111)
+    - Immich:
+        icon: immich.png
+        href: https://immich.fenrir-cardassian.ts.net
+        description: Photos (LXC 114)
+
+- Infra:
+    - Proxmox:
+        icon: proxmox.png
+        href: https://methionine.fenrir-cardassian.ts.net:8006
+        description: methionine

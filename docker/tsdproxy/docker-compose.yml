@@ -1,0 +1,32 @@
+# TSDProxy: gives every labelled container its own tailnet machine with HTTPS
+# (https://<tsdproxy.name>.fenrir-cardassian.ts.net). Replaces Traefik.
+#
+# Apps join the external `tsdproxy` network and publish no host ports; TSDProxy
+# reaches them on their container port over that network.
+# Docker API access goes through docker-socket-proxy, never the raw socket.
+services:
+  tsdproxy:
+    # Major-version tag: 2.x is the stable line (2.3.4 as of 2026-12). 3.0 is still beta.
+    image: almeidapaulopt/tsdproxy:2
+    container_name: tsdproxy
+    volumes:
+      - /mnt/docker/tsdproxy/data:/data
+      - ./config:/config:ro
+    networks:
+      - tsdproxy
+      - docker-socket-proxy
+    restart: unless-stopped
+    labels:
+      - tsdproxy.enable=true
+      - tsdproxy.name=tsdproxy
+      - tsdproxy.port.1=443/https:8080/http
+      - homepage.group=Infra
+      - homepage.name=TSDProxy
+      - homepage.icon=tsdproxy.png
+      - homepage.href=https://tsdproxy.fenrir-cardassian.ts.net
+
+networks:
+  tsdproxy:
+    external: true
+  docker-socket-proxy:
+    external: true

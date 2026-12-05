@@ -1,8 +1,8 @@
 # sonarr.yml
 networks:
-  arr:
+  tsdproxy:
     external: true
-  arr-seerr:
+  arr:
     external: true
 
 services:
@@ -17,17 +17,18 @@ services:
       - ${SHOWS_PATH}:/shows
       - ${SHOWS_ANIME_PATH}:/shows_anime
       - ${DOWNLOADS_PATH}:/downloads
-    ports:
-      - 8981:8989
     networks:
+      - tsdproxy
       - arr
-      - arr-seerr
     restart: unless-stopped
     labels:
+      - tsdproxy.enable=true
+      - tsdproxy.name=sonarr
+      - tsdproxy.port.1=443/https:8989/http
       - homepage.group=Arrs
       - homepage.name=Sonarr
       - homepage.icon=sonarr.png
-      - homepage.href=http://bromine.fenrir-cardassian.ts.net:8981
+      - homepage.href=https://sonarr.fenrir-cardassian.ts.net
 
   # sonarr_anime:
   #   image: lscr.io/linuxserver/sonarr:latest
@@ -43,7 +44,6 @@ services:
   #     - 8982:8989
   #   networks:
   #     - arr
-  #     - arr-seerr
   #   restart: unless-stopped
   #   labels:
   #     - homepage.group=Arrs

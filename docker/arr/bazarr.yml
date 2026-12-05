@@ -1,5 +1,7 @@
 # bazarr.yml
 networks:
+  tsdproxy:
+    external: true
   arr:
     external: true
 
@@ -17,13 +19,15 @@ services:
       - ${MOVIES_ANIME_PATH}:/movies_anime
       - ${SHOWS_PATH}:/shows
       - ${SHOWS_ANIME_PATH}:/shows_anime
-    ports:
-      - 6767:6767
     networks:
+      - tsdproxy
       - arr
     restart: unless-stopped
     labels:
+      - tsdproxy.enable=true
+      - tsdproxy.name=bazarr
+      - tsdproxy.port.1=443/https:6767/http
       - homepage.group=Arrs
       - homepage.name=Bazarr
       - homepage.icon=bazarr.png
-      - homepage.href=http://bromine.fenrir-cardassian.ts.net:6767
+      - homepage.href=https://bazarr.fenrir-cardassian.ts.net

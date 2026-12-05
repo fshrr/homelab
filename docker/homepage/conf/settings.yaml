@@ -1,0 +1,35 @@
+---
+# https://gethomepage.dev/configs/settings
+title: Proto Homelab
+background:
+  image: https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=2560&q=80
+  blur: sm
+  saturate: 50
+  brightness: 50
+  opacity: 30
+
+useEqualHeights: true
+disableCollapse: true
+statusStyle: "dot"
+headerStyle: clean
+
+# Groups come from `homepage.group` Docker labels plus services.yaml.
+layout:
+  Media:
+    style: row
+    columns: 2
+  Arrs:
+    style: row
+    columns: 4
+  Download Clients:
+    style: row
+    columns: 2
+  Personal:
+    style: row
+    columns: 2
+  Utility:
+    style: row
+    columns: 2
+  Infra:
+    style: row
+    columns: 3

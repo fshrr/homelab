@@ -1,8 +1,8 @@
 # prowlarr.yml
 networks:
-  arr:
+  tsdproxy:
     external: true
-  arr-seerr:
+  arr:
     external: true
 
 services:
@@ -14,13 +14,15 @@ services:
       service: base
     volumes:
       - ${APPDATA_PATH}/prowlarr:/config
-    ports:
-      - 9696:9696
     networks:
+      - tsdproxy
       - arr
     restart: unless-stopped
     labels:
+      - tsdproxy.enable=true
+      - tsdproxy.name=prowlarr
+      - tsdproxy.port.1=443/https:9696/http
       - homepage.group=Arrs
       - homepage.name=Prowlarr
       - homepage.icon=prowlarr.png
-      - homepage.href=http://bromine.fenrir-cardassian.ts.net:9696
+      - homepage.href=https://prowlarr.fenrir-cardassian.ts.net

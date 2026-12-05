@@ -1,15 +1,7 @@
-networks:
-  traefik:
-    external: true
-
 services:
   actual_server:
     image: docker.io/actualbudget/actual-server:latest
     container_name: actualbudget
-    networks:
-      - traefik
-    # ports:
-    #  - '5006:5006'
     user: 1001:1001
     # environment:
       # - ACTUAL_PORT=5006
@@ -19,15 +11,18 @@ services:
       # See all options and more details at https://actualbudget.github.io/docs/Installing/Configuration
     volumes:
       - /mnt/docker/actualbudget:/data
+    networks:
+      - tsdproxy
     restart: unless-stopped
     labels:
+      - tsdproxy.enable=true
+      - tsdproxy.name=actualbudget
+      - tsdproxy.port.1=443/https:5006/http
       - homepage.group=Personal
       - homepage.name=Actual Budget
       - homepage.icon=actual-budget.png
-      - homepage.href=https://budget.homelab.fahimshahreer.com
-      - "traefik.enable=true"
-      - "traefik.docker.network=traefik"
-      - "traefik.http.routers.actualbudget.rule=Host(`budget.homelab.fahimshahreer.com`)"
-      - "traefik.http.routers.actualbudget.entrypoints=websecure"
-      - "traefik.http.routers.actualbudget.service=actualbudget"
-      - "traefik.http.services.actualbudget.loadbalancer.server.port=5006"
+      - homepage.href=https://actualbudget.fenrir-cardassian.ts.net
+
+networks:
+  tsdproxy:
+    external: true

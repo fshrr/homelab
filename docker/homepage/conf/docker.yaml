@@ -1,0 +1,6 @@
+---
+# https://gethomepage.dev/configs/docker/
+# Read-only Docker API through docker-socket-proxy (never the raw socket).
+my-docker:
+  host: docker-socket-proxy
+  port: 2375

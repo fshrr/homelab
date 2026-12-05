@@ -8,7 +8,7 @@ _No decisions yet._
 
 ## Plans
 
-_No plans yet._
+- [Debian apps VM](plans/apps-vm.md) — Replace bromine with one Debian VM; unified template → tofu module → Ansible flow; TSDProxy; only Karakeep data migrates
 
 ## Spikes
 

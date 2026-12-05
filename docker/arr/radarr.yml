@@ -1,8 +1,8 @@
 # radarr.yml
 networks:
-  arr:
+  tsdproxy:
     external: true
-  arr-seerr:
+  arr:
     external: true
 
 services:
@@ -12,22 +12,23 @@ services:
     extends:
       file: ../base.yml
       service: base
-    ports:
-      - 7871:7878
     volumes:
       - ${APPDATA_PATH}/radarr:/config
       - ${MOVIES_PATH}:/movies
       - ${MOVIES_ANIME_PATH}:/movies_anime
       - ${DOWNLOADS_PATH}:/downloads
     networks:
+      - tsdproxy
       - arr
-      - arr-seerr
     restart: unless-stopped
     labels:
+      - tsdproxy.enable=true
+      - tsdproxy.name=radarr
+      - tsdproxy.port.1=443/https:7878/http
       - homepage.group=Arrs
       - homepage.name=Radarr
       - homepage.icon=radarr.png
-      - homepage.href=http://bromine.fenrir-cardassian.ts.net:7871
+      - homepage.href=https://radarr.fenrir-cardassian.ts.net
 
   radarr_4k:
     image: lscr.io/linuxserver/radarr:latest
@@ -35,21 +36,22 @@ services:
     extends:
       file: ../base.yml
       service: base
-    ports:
-      - 7872:7878
     volumes:
       - ${APPDATA_PATH}/radarr_4k:/config
       - ${MOVIES_4k_PATH}:/movies_4k
       - ${DOWNLOADS_PATH}:/downloads
     networks:
+      - tsdproxy
       - arr
-      - arr-seerr
     restart: unless-stopped
     labels:
+      - tsdproxy.enable=true
+      - tsdproxy.name=radarr-4k
+      - tsdproxy.port.1=443/https:7878/http
       - homepage.group=Arrs
       - homepage.name=Radarr 4k
       - homepage.icon=radarr.png
-      - homepage.href=http://bromine.fenrir-cardassian.ts.net:7872
+      - homepage.href=https://radarr-4k.fenrir-cardassian.ts.net
 
   # radarr_anime:
   #   image: lscr.io/linuxserver/radarr:latest
@@ -65,7 +67,6 @@ services:
   #     - ${DOWNLOADS_PATH}:/downloads
   #   networks:
   #     - arr
-  #     - arr-seerr
   #   restart: unless-stopped
   #   labels:
   #     - homepage.group=Arrs

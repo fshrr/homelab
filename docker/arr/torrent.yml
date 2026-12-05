@@ -1,35 +1,41 @@
 # torrent.yml
 networks:
+  tsdproxy:
+    external: true
   arr:
     external: true
 
 services:
   gluetun:
-    image: qmcgaw/gluetun:latest
+    # v3 = latest stable release; gluetun's `latest` tag is built from master.
+    image: qmcgaw/gluetun:v3
     container_name: gluetun
     extends:
       file: ../base.yml
       service: base
     cap_add:
       - NET_ADMIN
-    ports:
-      - 9090:9090
     devices:
       - /dev/net/tun:/dev/net/tun
     networks:
+      - tsdproxy
       - arr
     environment:
       - VPN_SERVICE_PROVIDER=privado
-      - OPENVPN_USER=nhnwfixvdiio
-      - OPENVPN_PASSWORD=p!2o7L#2668%fx
+      - OPENVPN_USER=${OPENVPN_USER}
+      - OPENVPN_PASSWORD=${OPENVPN_PASSWORD}
     volumes:
       - ${APPDATA_PATH}/gluetun:/gluetun
       # - ./client.key:/gluetun/client.key
       # - ./client.crt:/gluetun/client.crt
     restart: unless-stopped
+    labels:
+      - tsdproxy.enable=true
+      - tsdproxy.name=qbittorrent
+      - tsdproxy.port.1=443/https:9090/http
 
   qbittorrent:
-    image: linuxserver/qbittorrent:latest
+    image: lscr.io/linuxserver/qbittorrent:latest
     container_name: qbittorrent
     extends:
       file: ../base.yml
@@ -47,11 +53,15 @@ services:
       - homepage.group=Download Clients
       - homepage.name=qbittorrent
       - homepage.icon=qbittorrent.png
-      - homepage.href=http://bromine.fenrir-cardassian.ts.net:9090
+      - homepage.href=https://qbittorrent.fenrir-cardassian.ts.net
 
+  # Off by default: the profile keeps it out of a plain `docker compose up -d`.
+  # Start it with `docker compose --profile flaresolverr up -d`.
   flaresolverr:
     image: flaresolverr/flaresolverr:latest
     container_name: flaresolverr
+    profiles:
+      - flaresolverr
     extends:
       file: ../base.yml
       service: base
@@ -59,13 +69,7 @@ services:
       - LOG_LEVEL=info
       - LOG_HTML=false
       - CAPTCHA_SOLVER=none
-    ports:
-      - 8191:8191
+    # No GUI and no host port: Prowlarr reaches it at http://flaresolverr:8191 on `arr`.
     networks:
       - arr
     restart: unless-stopped
-    labels:
-      - homepage.group=Arrs
-      - homepage.name=Flaresolverr
-      - homepage.icon=flaresolverr.png
-      - homepage.href=http://bromine.fenrir-cardassian.ts.net:8191
