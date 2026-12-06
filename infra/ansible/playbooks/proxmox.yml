@@ -1,0 +1,9 @@
+---
+# Proxmox VE hosts. Deliberately NOT the VM baseline: PVE manages its own network,
+# firewall and packages, so only host-specific roles go here.
+- name: Configure Proxmox nodes
+  hosts: proxmox
+  # Already root, and PVE ships without sudo.
+  become: false
+  roles:
+    - pve_tailscale_cert

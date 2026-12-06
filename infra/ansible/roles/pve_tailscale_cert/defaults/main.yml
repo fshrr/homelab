@@ -1,0 +1,8 @@
+---
+# Tailscale-issued Let's Encrypt cert for the Proxmox web UI/API (pveproxy), so clients
+# (OpenTofu, browsers) can verify TLS at https://<node>.<tailnet>.ts.net:8006.
+# Empty = the node's own MagicDNS name, read from `tailscale status`.
+pve_tailscale_cert_domain: ""
+pve_tailscale_cert_dir: /var/lib/pve-tailscale-cert
+# Issue now (instead of waiting for the timer) when the live cert expires within this many days.
+pve_tailscale_cert_renew_days: 30

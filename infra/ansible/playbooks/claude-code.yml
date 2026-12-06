@@ -1,0 +1,19 @@
+---
+# Remote Claude Code workstation (Proxmox VM 113, created by infra/tofu/claude-code.tf).
+# Same hardened dev baseline as t3code, minus the t3 service: the user SSHes in over
+# Tailscale and runs `claude` interactively or via `claude --remote`-style tooling.
+- name: Configure Claude Code workstation VM
+  hosts: claude_code
+  roles:
+    - base
+    - hardening
+    - ssh
+    - firewall
+    # Skippable (--skip-tags tailscale) when TS_AUTHKEY is not yet in Infisical at /tailscale.
+    - { role: tailscale, tags: [tailscale] }
+    - docker
+    - node
+    - terminal
+    - cli
+    - dotfiles
+    - dev_tools
