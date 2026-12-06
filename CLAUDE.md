@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Overview
 
-This is a homelab infrastructure-as-code repository managing Docker Compose services running on a host named **bromine** (Tailscale address: `bromine.fenrir-cardassian.ts.net`). Services are accessible internally via Tailscale and externally via Traefik reverse proxy at `*.homelab.fahimshahreer.com` (and some at `*.fahimshahreer.com`).
+This is a homelab infrastructure-as-code repository managing Docker Compose services. They used to run on a host named **bromine** (`bromine.fenrir-cardassian.ts.net`), the previous version of the homelab; they are moving to a Debian apps VM on Proxmox provisioned by OpenTofu + Ansible. Access is over Tailscale only: TSDProxy (`docker/tsdproxy/`) gives each app its own tailnet machine at `https://<name>.fenrir-cardassian.ts.net`. Traefik and the public `*.homelab.fahimshahreer.com` routes have been removed.
 
 The repo is being migrated to full IaC. The target stack is Ansible (system config) + OpenTofu with `bpg/proxmox` (LXC provisioning) + Infisical Cloud (secrets) + GitHub Actions (CI/CD). See `README.md` for the staged migration plan.
 
@@ -13,7 +13,7 @@ The repo is being migrated to full IaC. The target stack is Ansible (system conf
 ## Known Security Issues (Not Yet Resolved)
 
 - `docker/restic/rclone.conf` — contains hardcoded Mega.nz credentials; must be removed from git tracking, credentials rotated, and replaced with an Ansible-templated file
-- `docker/arr/torrent.yml` — contains hardcoded VPN username and password; must be moved to the arr `.env` file and referenced via env vars
+- `docker/arr/torrent.yml` — VPN username and password were hardcoded and are still in git history; they now come from `OPENVPN_USER`/`OPENVPN_PASSWORD` in the arr `.env`, but the credentials must be rotated
 
 Do not suggest committing new secrets to the repo. All secrets belong in Infisical.
 
@@ -63,22 +63,21 @@ bash scripts/create_docker_nfs_volume.sh <volume-name> <nfs-device-path>
 
 ### Docker Networks
 
-Four networks defined in `scripts/docker_networks.sh` must exist before deploying:
+Three networks defined in `scripts/docker_networks.sh` must exist before deploying:
 
 | Network | Purpose |
 |---|---|
-| `traefik` | Services that need external HTTPS routing via Traefik |
-| `arr` | Internal communication between *arr stack and downloaders |
-| `arr-seerr` | Connects arr services to media request managers |
-| `docker-socket-proxy` | Traefik and Homepage access Docker API safely |
+| `arr` | Internal communication between the *arr apps, downloaders and Seerr (by container name) |
+| `docker-socket-proxy` | Homepage and TSDProxy read the Docker API (read-only, `POST=0`) |
+| `tsdproxy` | Every app with a GUI joins it so TSDProxy can reach its container port |
 
-### Traefik Reverse Proxy (`docker/traefik/`)
+### TSDProxy (`docker/tsdproxy/`)
 
-- Traefik v3.2 handles TLS termination and HTTP→HTTPS redirects
-- Certificates obtained via Cloudflare DNS challenge (wildcard for `*.homelab.fahimshahreer.com`)
-- Traefik reads Docker labels through `docker-socket-proxy` (not direct socket mount) for security
-- Services opt in with `traefik.enable=true` labels and must be on the `traefik` network
-- The `cf-dns-resolver` certresolver is set as the default for `websecure`, so individual services don't need to specify it
+- Replaces Traefik. One container watches Docker labels and creates a tailnet machine with HTTPS per labelled app.
+- Apps with a GUI join the external `tsdproxy` network and publish **no host ports** (Docker-published ports bypass UFW). TSDProxy reaches them on their container port.
+- Opt in with `tsdproxy.enable=true`, `tsdproxy.name=<name>`, `tsdproxy.port.1=443/https:<container port>/http`, and set `homepage.href=https://<name>.fenrir-cardassian.ts.net`.
+- qBittorrent shares Gluetun's network namespace, so its TSDProxy labels sit on `gluetun`.
+- `config/tsdproxy.yaml` is gitignored (repo-wide `**/config/` rule); it holds the Tailscale OAuth client (`tag:servers`). Copy it from `tsdproxy.yaml.example`.
 
 ### Storage Conventions
 
@@ -91,7 +90,7 @@ Four networks defined in `scripts/docker_networks.sh` must exist before deployin
 1. Create `docker/<service>/docker-compose.yml`
 2. Copy `.env.example` pattern if env vars are needed
 3. Add `extends: file: ../base.yml` if the service needs standard `PUID`/`PGID`/`TZ`
-4. For Traefik routing, add the service to the `traefik` network and include Traefik labels
+4. For tailnet access, join the `tsdproxy` network and add `tsdproxy.*` labels (see TSDProxy above); don't publish host ports
 5. For Homepage integration, add `homepage.*` labels (group, name, icon, href)
 
 ### Homepage Dashboard (`docker/homepage/`)
@@ -102,14 +101,14 @@ Homepage auto-discovers services via Docker labels through the `docker-socket-pr
 
 | Stack | Directory | Notes |
 |---|---|---|
-| Traefik | `docker/traefik/` | Reverse proxy + TLS |
-| Arr suite | `docker/arr/` | Radarr, Sonarr, Bazarr, Prowlarr, torrent/usenet clients, Recyclarr |
-| Jellyfin | `docker/jellyfin/` | Media server with hardware transcoding (`/dev/dri/renderD128`) |
-| Immich | `docker/immich/` | Photo management; has its own internal `immich` network + Postgres/Redis/ML |
-| MediaManager | `docker/mediamanager/` | Media request manager; bridges `traefik` and `arr` networks |
+| Arr suite | `docker/arr/` | Radarr, Radarr 4K, Sonarr, Bazarr, Prowlarr, Profilarr, qBittorrent behind Gluetun, SABnzbd, Seerr, FlareSolverr (off by default: `--profile flaresolverr`) |
+| Karakeep | `docker/karakeep/` | Bookmarks; internal `karakeep` network with Chrome + Meilisearch |
+| Actual Budget | `docker/actualbudget/` | Budgeting |
+| Omnitools | `docker/omnitools/` | Utility tools |
+| TSDProxy | `docker/tsdproxy/` | Per-app tailnet hostnames + HTTPS |
+| Homepage | `docker/homepage/` | Dashboard |
+| Docker Socket Proxy | `docker/docker-socket-proxy/` | Docker API for Homepage |
 | Restic | `docker/restic/` | Backup via rclone to Mega.nz |
-| Cloudflare DDNS | `docker/cloudflare-ddns/` | Dynamic DNS updater |
-| Prometheus/Grafana | `docker/prometheus/` | Monitoring stack with node_exporter |
 
 ## Documentation
 

@@ -1,0 +1,44 @@
+# seerr.yml
+# Seerr is the merged successor of Jellyseerr and Overseerr.
+# The image runs as the `node` user (UID 1000), not PUID 1001:
+# ${APPDATA_PATH}/seerr must be owned by 1000:1000.
+# Reaches Radarr/Sonarr by container name on `arr` (radarr:7878, radarr_4k:7878,
+# sonarr:8989). Jellyfin runs in its own LXC: point Seerr at its LAN IP.
+networks:
+  tsdproxy:
+    external: true
+  arr:
+    external: true
+
+services:
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: seerr
+    init: true
+    environment:
+      - TZ=America/Toronto
+      - LOG_LEVEL=info
+    volumes:
+      - ${APPDATA_PATH}/seerr:/app/config
+    networks:
+      - tsdproxy
+      - arr
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:5055/api/v1/settings/public || exit 1
+      start_period: 20s
+      timeout: 3s
+      interval: 15s
+      retries: 3
+    security_opt:
+      - no-new-privileges
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    labels:
+      - tsdproxy.enable=true
+      - tsdproxy.name=seerr
+      - tsdproxy.port.1=443/https:5055/http
+      - homepage.group=Arrs
+      - homepage.name=Seerr
+      - homepage.icon=seerr.png
+      - homepage.href=https://seerr.fenrir-cardassian.ts.net

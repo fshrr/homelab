@@ -1,5 +1,7 @@
 # usenet.yml
 networks:
+  tsdproxy:
+    external: true
   arr:
     external: true
 
@@ -14,16 +16,18 @@ services:
       - ${APPDATA_PATH}/sabnzbd:/config
       - ${DOWNLOADS_PATH}:/downloads
       - ${DOWNLOADS_PATH}/incomplete:/incomplete
-    ports:
-      - 8081:8081
     networks:
+      - tsdproxy
       - arr
     restart: unless-stopped
     labels:
+      - tsdproxy.enable=true
+      - tsdproxy.name=sabnzbd
+      - tsdproxy.port.1=443/https:8081/http
       - homepage.group=Download Clients
       - homepage.name=sabnzbd
       - homepage.icon=sabnzbd.png
-      - homepage.href=http://bromine.fenrir-cardassian.ts.net:8081
+      - homepage.href=https://sabnzbd.fenrir-cardassian.ts.net
 
   #nzbget:
   #  image: lscr.io/linuxserver/nzbget:latest

@@ -1,0 +1,29 @@
+---
+# https://gethomepage.dev/configs/bookmarks
+- Docs:
+    - Homepage:
+        - icon: homepage.png
+          href: https://gethomepage.dev/configs/
+    - Dashboard icons:
+        - abbr: DI
+          href: https://github.com/homarr-labs/dashboard-icons
+    - TSDProxy:
+        - icon: tailscale.png
+          href: https://almeidapaulopt.github.io/tsdproxy/
+    - OWASP Cheat Sheet:
+        - abbr: SC
+          href: https://cheatsheetseries.owasp.org/index.html
+
+- Useful Homelab Links:
+    - Awesome-selfhosted:
+        - icon: github.png
+          href: https://github.com/awesome-selfhosted/awesome-selfhosted
+    - selfhosted Subreddit:
+        - icon: reddit.png
+          href: https://www.reddit.com/r/selfhosted/
+    - homelab Subreddit:
+        - icon: reddit.png
+          href: https://www.reddit.com/r/homelab/
+    - Awesome-tuis:
+        - icon: github.png
+          href: https://github.com/rothgar/awesome-tuis

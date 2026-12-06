@@ -78,26 +78,21 @@ homelab/
 
 | Service | Purpose | Status |
 |---|---|---|
-| Jellyfin | Media server with hardware transcoding | Docker (LXC — GPU) |
-| Radarr | Movie automation | Docker |
+| Radarr / Radarr 4K | Movie automation | Docker |
 | Sonarr | TV automation | Docker |
 | Bazarr | Subtitle automation | Docker |
 | Prowlarr | Indexer manager | Docker |
-| Recyclarr | Quality profile sync | Docker |
-| Torrent / Usenet clients | Downloaders | Docker |
-| MediaManager | Media request manager | Docker |
-| Immich | Photo management (Postgres, Redis, ML) | Docker |
-| AudioBookshelf | Audiobook and podcast server | Docker |
-| Calibre | eBook management | Docker |
-| Open-WebUI | LLM chat interface | Docker |
-| Hoarder | Bookmark manager | Docker |
-| Vaultwarden | Bitwarden-compatible password manager | Docker |
+| Profilarr | Quality profile and custom format sync | Docker |
+| qBittorrent (via Gluetun VPN) / SABnzbd | Downloaders | Docker |
+| FlareSolverr | Cloudflare bypass for indexers (off by default, compose profile) | Docker |
+| Seerr | Media requests (successor to Jellyseerr) | Docker |
+| Karakeep | Bookmark manager | Docker |
 | Actual Budget | Budgeting app | Docker |
 | Omnitools | Utility tools | Docker |
+| TSDProxy | Each app gets its own tailnet hostname with HTTPS | Docker |
 | Homepage | Dashboard — auto-discovers via Docker labels | Docker |
-| Prometheus + Grafana | Monitoring with node_exporter | Docker |
+| Docker Socket Proxy | Read-only Docker API for Homepage and TSDProxy | Docker |
 | Restic | Daily backup to Mega.nz via rclone | Docker |
-| Cloudflare DDNS | Dynamic DNS updater | Docker |
 | Infisical Cloud | Secrets source of truth | SaaS (external) |
 
 ## Architecture Decisions

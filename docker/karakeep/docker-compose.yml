@@ -1,0 +1,61 @@
+networks:
+  tsdproxy:
+    external: true
+  karakeep:
+
+services:
+  web:
+    image: ghcr.io/karakeep-app/karakeep:${KARAKEEP_VERSION:-release}
+    container_name: karakeep_web
+    volumes:
+      - /mnt/docker/karakeep/web:/data
+    env_file:
+      - .env
+    networks:
+      - tsdproxy
+      - karakeep
+    environment:
+      MEILI_ADDR: http://meilisearch:7700
+      BROWSER_WEB_URL: http://chrome:9222
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      DATA_DIR: /data
+      NEXTAUTH_URL: https://karakeep.fenrir-cardassian.ts.net
+    restart: unless-stopped
+    labels:
+      - tsdproxy.enable=true
+      - tsdproxy.name=karakeep
+      - tsdproxy.port.1=443/https:3000/http
+      - homepage.group=Personal
+      - homepage.name=Karakeep
+      - homepage.icon=karakeep.png
+      - homepage.href=https://karakeep.fenrir-cardassian.ts.net
+
+  chrome:
+    # Karakeep's own Chrome build, tracking its release channel (upstream compose).
+    image: ghcr.io/karakeep-app/karakeep-chrome:release
+    container_name: karakeep_chrome
+    init: true
+    networks:
+      - karakeep
+    restart: unless-stopped
+    command:
+      - --disable-gpu
+      - --disable-dev-shm-usage
+      - --hide-scrollbars
+      - --disable-blink-features=AutomationControlled
+      - --window-size=1440,900
+
+  meilisearch:
+    # Pinned to the version Karakeep's upstream compose tests against. Bump with it:
+    # https://github.com/karakeep-app/karakeep/blob/main/docker/docker-compose.yml
+    image: getmeili/meilisearch:v1.55.0
+    container_name: karakeep_meilisearch
+    networks:
+      - karakeep
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - /mnt/docker/karakeep/meilisearch:/meili_data

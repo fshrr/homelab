@@ -16,11 +16,11 @@ services:
       - VERSION=1
       - AUTH=0
       - SECRETS=0
-      - POST=1 # Watchtower
+      - POST=0 # read-only: Homepage and TSDProxy only list containers and watch events
       - BUILD=0
       - COMMIT=0
       - CONFIGS=0
-      - CONTAINERS=1 # Traefik, portainer
+      - CONTAINERS=1 # Homepage, TSDProxy
       - DISTRIBUTION=0
       - EXEC=0
       - IMAGES=1 # Portainer

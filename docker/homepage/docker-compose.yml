@@ -5,14 +5,28 @@ services:
     environment:
       PUID: 1001
       PGID: 1001
+      # Homepage rejects requests for any Host it does not list.
+      HOMEPAGE_ALLOWED_HOSTS: homepage.fenrir-cardassian.ts.net
     networks:
+      - tsdproxy
       - docker-socket-proxy
-    ports:
-      - 3000:3000
     volumes:
+      # Writable dir for logs and any default files Homepage generates.
       - /mnt/docker/homepage:/app/config
+      # Config lives in the repo; edit conf/*.yaml and `docker compose restart homepage`.
+      - ./conf/settings.yaml:/app/config/settings.yaml:ro
+      - ./conf/services.yaml:/app/config/services.yaml:ro
+      - ./conf/bookmarks.yaml:/app/config/bookmarks.yaml:ro
+      - ./conf/widgets.yaml:/app/config/widgets.yaml:ro
+      - ./conf/docker.yaml:/app/config/docker.yaml:ro
     restart: unless-stopped
+    labels:
+      - tsdproxy.enable=true
+      - tsdproxy.name=homepage
+      - tsdproxy.port.1=443/https:3000/http
 
 networks:
+  tsdproxy:
+    external: true
   docker-socket-proxy:
     external: true

@@ -1,0 +1,35 @@
+# Copy to config/tsdproxy.yaml (config/ is gitignored repo-wide) and fill in the OAuth client.
+# Real values live in Infisical; Ansible will template this file.
+#
+# OAuth client: Tailscale admin > Settings > OAuth clients, scope auth_keys
+# (write), allowed tag tag:servers. Client ID + secret, not a one-off auth key.
+defaultProxyProvider: default
+
+docker:
+  local:
+    host: tcp://docker-socket-proxy:2375
+    targetHostname: host.docker.internal
+    # Reach apps on their container IP over the shared `tsdproxy` network.
+    tryDockerInternalNetwork: true
+    defaultProxyProvider: default
+
+tailscale:
+  providers:
+    default:
+      clientId: "CHANGE_ME"
+      clientSecret: "CHANGE_ME"
+      tags: "tag:servers"
+      # Remove the old tailnet device when a proxy is re-created (OAuth only).
+      preventDuplicates: true
+  dataDir: /data/
+
+http:
+  # 0.0.0.0 so TSDProxy can proxy its own dashboard; no host port is published.
+  hostname: 0.0.0.0
+  port: 8080
+
+log:
+  level: info
+  json: false
+
+proxyAccessLog: true
