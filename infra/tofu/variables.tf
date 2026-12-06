@@ -1,7 +1,7 @@
 # --- Provider auth (values come from Infisical via `infisical run --path=/proxmox`) ---
 
 variable "proxmox_endpoint" {
-  description = "Proxmox API endpoint, e.g. https://192.168.2.10:8006/"
+  description = "Proxmox API endpoint. Must match the TLS cert: https://methionine.fenrir-cardassian.ts.net:8006/"
   type        = string
 }
 

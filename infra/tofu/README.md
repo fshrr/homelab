@@ -6,7 +6,7 @@ State is local for now (gitignored).
 
 ## Run
 
-Provider credentials live in Infisical at `/proxmox` (`TF_VAR_proxmox_endpoint`, `TF_VAR_proxmox_api_token`). Plain `infisical run` reads path `/` and injects nothing, so always pass the path:
+Provider credentials live in Infisical at `/proxmox` (`TF_VAR_proxmox_endpoint`, `TF_VAR_proxmox_api_token`). TLS is verified: the endpoint must be `https://methionine.fenrir-cardassian.ts.net:8006/`, which matches the Tailscale cert that `infra/ansible/playbooks/proxmox.yml` keeps renewed. An IP address fails verification. Plain `infisical run` reads path `/` and injects nothing, so always pass the path:
 
 ```bash
 cd infra/tofu

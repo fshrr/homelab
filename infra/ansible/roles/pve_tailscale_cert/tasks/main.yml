@@ -1,0 +1,65 @@
+---
+- name: Read tailscale status
+  ansible.builtin.command: tailscale status --self --peers=false --json
+  register: pve_tailscale_cert_status
+  changed_when: false
+  check_mode: false  # read-only; needed to compute the domain in --check runs
+
+- name: Pick the cert domain
+  ansible.builtin.set_fact:
+    pve_tailscale_cert_fqdn: >-
+      {{ pve_tailscale_cert_domain
+         or (pve_tailscale_cert_status.stdout | from_json).Self.DNSName | regex_replace('\.$', '') }}
+
+- name: Fail if the tailnet does not offer certs for that name
+  ansible.builtin.assert:
+    that: pve_tailscale_cert_fqdn in ((pve_tailscale_cert_status.stdout | from_json).CertDomains | default([]))
+    fail_msg: >-
+      {{ pve_tailscale_cert_fqdn }} is not in CertDomains. Enable MagicDNS and HTTPS
+      certificates in the Tailscale admin console.
+
+- name: Create cert staging directory
+  ansible.builtin.file:
+    path: "{{ pve_tailscale_cert_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Install renewal service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - pve-tailscale-cert.service
+    - pve-tailscale-cert.timer
+  register: pve_tailscale_cert_units
+
+- name: Enable renewal timer
+  ansible.builtin.systemd_service:
+    name: pve-tailscale-cert.timer
+    enabled: true
+    state: started
+    daemon_reload: "{{ pve_tailscale_cert_units is changed }}"
+
+# /etc/pve is pmxcfs: a missing file or an unparsable cert both count as "renew now".
+- name: Check whether the live pveproxy cert matches the domain and is not near expiry
+  ansible.builtin.shell: |
+    set -o pipefail
+    openssl x509 -in /etc/pve/local/pveproxy-ssl.pem -noout -checkend {{ pve_tailscale_cert_renew_days * 86400 }} &&
+    openssl x509 -in /etc/pve/local/pveproxy-ssl.pem -noout -ext subjectAltName | grep -qF 'DNS:{{ pve_tailscale_cert_fqdn }}'
+  args:
+    executable: /bin/bash
+  register: pve_tailscale_cert_check
+  changed_when: false
+  failed_when: false
+  check_mode: false  # read-only
+
+- name: Issue cert now
+  ansible.builtin.systemd_service:
+    name: pve-tailscale-cert.service
+    state: started
+  when: pve_tailscale_cert_check.rc != 0 or pve_tailscale_cert_units is changed

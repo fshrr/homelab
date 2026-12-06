@@ -25,6 +25,7 @@ ansible-galaxy collection install -r requirements.yml
 | `cli` | neovim, fzf, zoxide, eza, fd, ripgrep, lazygit, git-delta, pinned yazi; previewers behind `cli_yazi_previews` |
 | `dotfiles` | stow + clone `fshrr/dotfiles`, `install.sh <profile>`; `dotfiles_profile: skip` to disable |
 | `dev_tools` | gh, Claude Code, pinned uv and ast-grep |
+| `pve_tailscale_cert` | Proxmox hosts only: Tailscale-issued Let's Encrypt cert for pveproxy (`:8006`), staged outside pmxcfs, daily systemd timer renews it and reloads pveproxy |
 | `t3code` | pinned `npm -g t3`, system unit with `User=` ordered after tailscaled, `--tailscale-serve`, HTTPS probe |
 
 Every role has `defaults/main.yml` with role-prefixed vars. Group vars in `inventory/group_vars/all.yml` feed them via `admin_user`, `timezone`, `lan_cidr`, `ssh_port`, `tailscale_*`, `dotfiles_profile`.
@@ -68,6 +69,14 @@ ansible-playbook playbooks/claude-code.yml -e ansible_host=192.168.2.X --skip-ta
 ```
 
 The `infisical run` commands here read the project id from `.infisical.json` in this directory.
+
+### `playbooks/proxmox.yml` — Proxmox nodes
+
+Host-only roles; the VM baseline is deliberately not applied (PVE owns its network, firewall and packages). Runs as root over SSH, no `become`. Requires MagicDNS + HTTPS certificates enabled for the tailnet.
+
+```bash
+ansible-playbook playbooks/proxmox.yml
+```
 
 ## Updating pinned tools
 

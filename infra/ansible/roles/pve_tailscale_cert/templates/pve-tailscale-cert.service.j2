@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Fetch Tailscale TLS cert for pveproxy ({{ pve_tailscale_cert_fqdn }})
+After=tailscaled.service pve-cluster.service
+Wants=tailscaled.service
+
+[Service]
+Type=oneshot
+# tailscale cert renews only when the cached cert is within a third of its lifetime,
+# so running this daily is cheap. Stage outside /etc/pve: pmxcfs has no chmod/chown.
+ExecStart=/usr/bin/tailscale cert --cert-file {{ pve_tailscale_cert_dir }}/cert.pem --key-file {{ pve_tailscale_cert_dir }}/key.pem {{ pve_tailscale_cert_fqdn }}
+ExecStart=/bin/cp {{ pve_tailscale_cert_dir }}/cert.pem /etc/pve/local/pveproxy-ssl.pem
+ExecStart=/bin/cp {{ pve_tailscale_cert_dir }}/key.pem /etc/pve/local/pveproxy-ssl.key
+ExecStart=/bin/systemctl reload pveproxy.service
