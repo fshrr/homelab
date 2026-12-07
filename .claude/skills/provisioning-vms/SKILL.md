@@ -112,6 +112,7 @@ resource "proxmox_virtual_environment_vm" "code_box" {
 | Plan wants to destroy/recreate on template rebuild | `source_vm_id` unchanged is fine; recreating template under a *new* VMID means updating `source_vm_id` → forces replacement. Plan clone rebuilds deliberately. |
 | Need VM's IP from tofu | `proxmox_cloned_vm` exposes no `ipv4_addresses` — use the legacy resource with a working agent, or DHCP reservation / DNS. |
 | Extra disks appear as the wrong `/dev/sdX` in the guest | The kernel doesn't enumerate in slot order (scsi2 came up as `sdb`). Address disks as `/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsiN` |
+| Changing a disk's `datastore_id` shuts the VM down for a long time | bpg moves the disk offline and copies every block, even empty ones. For a scratch disk, skip tofu: `qm set <id> --scsiN <store>:<GB>,...` (old one becomes `unusedN`), start, `qm disk unlink --idlist unusedN`, then `tofu apply -refresh-only`. Ansible formats the blank disk (`resizefs` grows an enlarged one) |
 | Linked clone refuses storage | `full = false` needs thin-capable storage shared with template; full clone anywhere. |
 | Destroy hangs on running VM | Set `stop_on_destroy = true` (both resources). |
 | VM stopped after every host reboot | Proxmox `stopall`s guests on shutdown and only restarts `onboot: 1` ones. `proxmox_cloned_vm` can't set it: `qm set <vmid> --onboot 1` (legacy resource: `on_boot = true`). |

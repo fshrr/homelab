@@ -26,8 +26,9 @@ module "apps" {
   root_disk_gb = 20
 
   data_disks = {
-    scsi1 = { size_gb = 32 }  # /mnt/docker: every app's config (NVMe)
-    scsi2 = { size_gb = 200 } # /mnt/downloads: capped NVMe scratch until the SSD pair exists
+    scsi1 = { size_gb = 32 } # /mnt/docker: every app's config (NVMe)
+    # /mnt/downloads: plain-LVM storage on its own 250G SSD. Recreate striped (-i 2) when the second SSD arrives.
+    scsi2 = { size_gb = 230, datastore = "downloads" }
   }
 
   virtiofs_mappings = [proxmox_hardware_mapping_dir.media.name]

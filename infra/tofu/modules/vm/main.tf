@@ -49,7 +49,7 @@ resource "proxmox_virtual_environment_vm" "this" {
     for_each = var.data_disks
     content {
       interface    = disk.key
-      datastore_id = var.datastore
+      datastore_id = coalesce(disk.value.datastore, var.datastore)
       size         = disk.value.size_gb
       file_format  = "raw"
       discard      = "on"

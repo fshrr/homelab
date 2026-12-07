@@ -16,7 +16,7 @@ Replace bromine, the old Docker host, with one Debian 13 VM on `methionine` that
 - **Ansible:** a shared `baseline.yml` (base, hardening, ssh, firewall, tailscale) plus `apps.yml` (docker, data disk at `/mnt/docker`, media mounts, compose stacks).
 - **Storage** (all VM disks on the NVMe, `vms1`):
   - `/mnt/docker` (32 GB): every app's config. Not NFS: the arr apps use SQLite, which corrupts over NFS.
-  - `/mnt/downloads` (200 GB): capped download scratch, so unpacking doesn't hammer the RAIDZ HDDs. Imports move finished files to the pool. To be replaced by two 250 GB SSDs in RAID 0.
+  - `/mnt/downloads` (230 GB): download scratch on its own 250 GB SSD (plain-LVM storage `downloads`), so unpacking doesn't hammer the RAIDZ HDDs. Imports move finished files to the pool. When the second SSD arrives, add it to the VG and recreate the disk striped (`lvcreate -i 2`).
   - `/mnt/media`: `/guanine/media` shared with virtiofs (directory mapping `media`). UID 1001 owns the libraries, matching PUID.
 - **Access:** TSDProxy gives each GUI app `https://<name>.fenrir-cardassian.ts.net`. No host ports are published, because Docker-published ports bypass UFW.
 - **Networks:** `arr` (apps talk by container name), `tsdproxy` (every GUI app), `docker-socket-proxy` (read-only Docker API for Homepage and TSDProxy).

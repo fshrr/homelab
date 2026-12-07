@@ -8,10 +8,11 @@
     update_cache: true
     cache_valid_time: 3600
 
-- name: Format data disks (only if blank)
+- name: Format data disks (only if blank) and grow them to the disk size
   community.general.filesystem:
     dev: "{{ item.device }}"
     fstype: ext4
+    resizefs: true # grow ext4 after tofu enlarges the disk
   loop: "{{ apps_host_disks }}"
 
 - name: Mount data disks

@@ -47,7 +47,8 @@ variable "root_disk_gb" {
 variable "data_disks" {
   description = "Extra disks, keyed by interface (scsi1, scsi2, ...). Ansible formats and mounts them by that order"
   type = map(object({
-    size_gb = number
+    size_gb   = number
+    datastore = optional(string) # defaults to var.datastore
   }))
   default = {}
 }
