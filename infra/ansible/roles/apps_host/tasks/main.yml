@@ -1,0 +1,181 @@
+---
+# --- Storage -------------------------------------------------------------------------
+
+- name: Install host packages (rsync for the stack sync)
+  ansible.builtin.apt:
+    name: rsync
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Format data disks (only if blank)
+  community.general.filesystem:
+    dev: "{{ item.device }}"
+    fstype: ext4
+  loop: "{{ apps_host_disks }}"
+
+- name: Mount data disks
+  ansible.posix.mount:
+    src: "{{ item.device }}"
+    path: "{{ item.path }}"
+    fstype: ext4
+    opts: defaults,noatime,nofail
+    state: mounted
+  loop: "{{ apps_host_disks }}"
+
+- name: Mount media pool over virtiofs
+  ansible.posix.mount:
+    src: "{{ apps_host_media_tag }}"
+    path: "{{ apps_host_media_path }}"
+    fstype: virtiofs
+    opts: defaults,nofail
+    state: mounted
+
+- name: Create app config directories
+  ansible.builtin.file:
+    path: "/mnt/docker/{{ item.name }}"
+    state: directory
+    owner: "{{ item.owner | default(apps_host_uid) }}"
+    group: "{{ item.group | default(apps_host_gid) }}"
+    mode: "0755"
+  loop: "{{ apps_host_appdata }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create download directories
+  ansible.builtin.file:
+    path: "/mnt/downloads/{{ item }}"
+    state: directory
+    owner: "{{ apps_host_uid }}"
+    group: "{{ apps_host_gid }}"
+    mode: "0775"
+  loop: "{{ [''] + apps_host_downloads_dirs }}"
+
+- name: Create library directories on the pool
+  ansible.builtin.file:
+    path: "{{ apps_host_media_path }}/{{ item }}"
+    state: directory
+    owner: "{{ apps_host_uid }}"
+    group: "{{ apps_host_gid }}"
+    mode: "2775"
+  loop: "{{ apps_host_media_dirs }}"
+
+# --- Docker --------------------------------------------------------------------------
+
+- name: Create shared Docker networks
+  community.docker.docker_network:
+    name: "{{ item }}"
+  loop: "{{ apps_host_networks }}"
+
+- name: Create stacks directory
+  ansible.builtin.file:
+    path: "{{ apps_host_stacks_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# The repo's docker/ tree is the source of truth; .env and secrets are templated below.
+- name: Copy compose stacks from the repo
+  ansible.posix.synchronize:
+    src: "{{ playbook_dir }}/../../../docker/"
+    dest: "{{ apps_host_stacks_dir }}/"
+    archive: false
+    recursive: true
+    checksum: true
+    delete: false
+    rsync_opts:
+      - "--exclude=.env"
+      - "--exclude=config/"
+  register: apps_host_stacks_sync
+
+- name: Write arr .env
+  ansible.builtin.template:
+    src: arr.env.j2
+    dest: "{{ apps_host_stacks_dir }}/arr/.env"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Create TSDProxy config directory
+  ansible.builtin.file:
+    path: "{{ apps_host_stacks_dir }}/tsdproxy/config"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Pick TSDProxy auth method
+  ansible.builtin.set_fact:
+    apps_host_tsdproxy_auth: >-
+      {{ 'oauth' if apps_host_ts_oauth_client_id | length > 0
+         else ('authkey' if apps_host_ts_authkey | length > 0 else 'none') }}
+
+# Mounted read-only at /config in the container; tsdproxy.yaml points authKeyFile here.
+- name: Write TSDProxy auth key file
+  ansible.builtin.copy:
+    dest: "{{ apps_host_stacks_dir }}/tsdproxy/config/authkey"
+    content: "{{ apps_host_ts_authkey }}"
+    owner: root
+    group: root
+    mode: "0600"
+  when: apps_host_tsdproxy_auth == 'authkey'
+  no_log: true
+  register: apps_host_tsdproxy_authkey
+
+- name: Remove TSDProxy auth key file when not used
+  ansible.builtin.file:
+    path: "{{ apps_host_stacks_dir }}/tsdproxy/config/authkey"
+    state: absent
+  when: apps_host_tsdproxy_auth != 'authkey'
+
+- name: Write TSDProxy config
+  ansible.builtin.template:
+    src: tsdproxy.yaml.j2
+    dest: "{{ apps_host_stacks_dir }}/tsdproxy/config/tsdproxy.yaml"
+    owner: root
+    group: root
+    mode: "0600"
+  when: apps_host_tsdproxy_auth != 'none'
+  no_log: true
+  register: apps_host_tsdproxy_config
+
+- name: Warn when TSDProxy has no credentials
+  ansible.builtin.debug:
+    msg: >-
+      Neither TS_OAUTH_CLIENT_ID nor TS_AUTHKEY is set: TSDProxy is skipped, so no app is
+      reachable by name. Run under `infisical run --path=/tailscale`.
+  when: apps_host_tsdproxy_auth == 'none'
+
+- name: Bring up stacks
+  community.docker.docker_compose_v2:
+    project_src: "{{ apps_host_stacks_dir }}/{{ item }}"
+    state: present
+    pull: missing
+    profiles: "{{ ['torrent'] if (item == 'arr' and apps_host_openvpn_user | length > 0) else omit }}"
+    # Re-create containers when the synced compose files or TSDProxy config changed.
+    recreate: >-
+      {{ 'always' if (apps_host_stacks_sync is changed or apps_host_tsdproxy_config is changed
+                      or apps_host_tsdproxy_authkey is changed) else 'auto' }}
+  loop: "{{ apps_host_stacks | reject('equalto', 'tsdproxy' if apps_host_tsdproxy_auth == 'none' else '') | list }}"
+
+# --- App settings that live in app config files ---------------------------------------
+
+- name: Check for SABnzbd config
+  ansible.builtin.stat:
+    path: /mnt/docker/sabnzbd/sabnzbd.ini
+  register: apps_host_sabnzbd_ini
+
+# SABnzbd writes sabnzbd.ini on its first start; the next run sets these.
+- name: Set SABnzbd access settings
+  ansible.builtin.lineinfile:
+    path: /mnt/docker/sabnzbd/sabnzbd.ini
+    regexp: "^{{ item.key }} = "
+    line: "{{ item.key }} = {{ item.value | join(', ') }},"
+  loop:
+    - { key: host_whitelist, value: "{{ apps_host_sabnzbd_host_whitelist }}" }
+    - { key: local_ranges, value: "{{ apps_host_sabnzbd_local_ranges }}" }
+  loop_control:
+    label: "{{ item.key }}"
+  when: apps_host_sabnzbd_ini.stat.exists
+  notify: Restart sabnzbd

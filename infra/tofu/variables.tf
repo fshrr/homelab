@@ -31,6 +31,12 @@ variable "vm_datastore" {
   default     = "vms1"
 }
 
+variable "debian_template_vm_id" {
+  description = "VMID of the Debian 13 cloud-init template (proxmox-cloud-template skill)"
+  type        = number
+  default     = 9001
+}
+
 variable "cloud_template_vm_id" {
   description = "VMID of the cloud-init template clones are made from (proxmox-cloud-template skill)"
   type        = number

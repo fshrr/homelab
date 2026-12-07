@@ -17,18 +17,26 @@
     - docker
     - github-cli
 
+# Debian cloud images enable only `main`; some base packages (iozone3) live in non-free.
+- name: Enable contrib and non-free components on Debian
+  ansible.builtin.replace:
+    path: /etc/apt/sources.list.d/debian.sources
+    regexp: '^Components: main$'
+    replace: 'Components: main contrib non-free non-free-firmware'
+  when: ansible_distribution == "Debian"
+
 - name: Remove distro docker packages that conflict with docker-ce
   ansible.builtin.apt:
     name: "{{ base_conflicting_packages }}"
     state: absent
     purge: true
 
+# No cache_valid_time: the component change above must be picked up on first run.
 - name: Install base packages
   ansible.builtin.apt:
     name: "{{ base_packages }}"
     state: present
     update_cache: true
-    cache_valid_time: 3600
 
 - name: Install VM guest packages
   ansible.builtin.apt:

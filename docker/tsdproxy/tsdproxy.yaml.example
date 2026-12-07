@@ -18,9 +18,13 @@ tailscale:
     default:
       clientId: "CHANGE_ME"
       clientSecret: "CHANGE_ME"
+      # Or, without an OAuth client: a reusable auth key tagged tag:servers in a file.
+      # Devices already registered keep working after the key expires.
+      # authKeyFile: /config/authkey
       tags: "tag:servers"
-      # Remove the old tailnet device when a proxy is re-created (OAuth only).
-      preventDuplicates: true
+      # true would delete stale devices on re-create, but needs the OAuth client to also
+      # have the devices:core write scope. Off: auth_keys scope is enough.
+      preventDuplicates: false
   dataDir: /data/
 
 http:

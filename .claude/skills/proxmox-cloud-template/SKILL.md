@@ -29,22 +29,24 @@ Record each new template in the table at the bottom of this file.
 | Distro | URL pattern | Guest agent in image? |
 |---|---|---|
 | Ubuntu | `https://cloud-images.ubuntu.com/<codename>/current/<codename>-server-cloudimg-amd64.img` | **No** |
-| Debian | `https://cloud-images.debian.org/images/cloud/<codename>/latest/debian-<ver>-genericcloud-amd64.qcow2` | Yes |
+| Debian | `https://cloud.debian.org/images/cloud/<codename>/latest/debian-<ver>-genericcloud-amd64.qcow2` (checksums: `SHA512SUMS`) | **No** (genericcloud ships without it) |
 | Fedora | `https://download.fedoraproject.org/pub/fedora/linux/releases/<ver>/Cloud/x86_64/images/` | Yes |
 | Rocky | `https://dl.rockylinux.org/pub/rocky/<ver>/images/x86_64/Rocky-<ver>-GenericCloud-Base.latest.x86_64.qcow2` | Yes |
 
-Verify checksum **before** any virt-customize (it modifies the image):
+Verify checksum **before** any virt-customize (it modifies the image). Ubuntu publishes `SHA256SUMS`, Debian `SHA512SUMS`:
 ```bash
 wget <url>/SHA256SUMS && sha256sum -c SHA256SUMS --ignore-missing
 ```
+
+`cloud-images.debian.org` does not exist (NXDOMAIN); Debian's host is `cloud.debian.org`.
 
 ## Procedure
 
 ```bash
 VMID=9001; NAME=debian-13-cloud; STORAGE=adenine; IMG=debian-13-genericcloud-amd64.qcow2
 
-wget https://cloud-images.debian.org/images/cloud/trixie/latest/$IMG
-# Ubuntu only: bake in the guest agent (once: apt install -y libguestfs-tools)
+wget https://cloud.debian.org/images/cloud/trixie/latest/$IMG
+# Ubuntu AND Debian genericcloud: bake in the guest agent (once: apt install -y libguestfs-tools)
 # export LIBGUESTFS_BACKEND=direct   # required on Proxmox (no libvirt)
 # virt-customize -a $IMG --install qemu-guest-agent --run-command 'systemctl enable qemu-guest-agent'
 
@@ -98,10 +100,12 @@ Never guess — use the VOLID printed by `qm disk import`.
 | `qm importdisk` | Deprecated alias; use `qm disk import` |
 | Raw 3.5G disk on directory storage | Omitted `--format qcow2`; raw is fully allocated, no thin |
 | Clone has tiny root fs | Resize **before** `qm template` (or `qm disk resize` on clone) |
-| Agent shows "not running" on Ubuntu clone | Image lacks `qemu-guest-agent`; virt-customize or cloud-init `packages:` snippet |
+| Agent shows "not running" on Ubuntu/Debian clone | Image lacks `qemu-guest-agent`; virt-customize before import. Symptom with tofu: apply hangs ~10 min waiting for the agent |
+| Rebuilding a template in place | Base volumes are read-only LVs; don't edit them. `qm destroy <id> --purge 1` and rebuild under the same VMID (full clones don't depend on it) |
 | No IP on clone | `--ipconfig0 ip=dhcp` not set; cloud-init defaults to no network config |
 | Can't SSH | `--sshkeys` path must be readable by root on node; user is `--ciuser`, not `root`/`ubuntu` |
 | Changed cloud-init settings not applied | `qm cloudinit update <vmid>` then reboot; only applies on first boot unless instance-id changes |
+| `unable to parse volume ID 'vms1loudinit'` | root's shell on methionine is zsh: `$S:c` is a zsh modifier. Write `${S}:cloudinit` |
 | Template in use by tofu | Re-creating same VMID breaks linked clones; use new VMID, bump `clone.vm_id` |
 
 ## Provisioning VMs from a template
@@ -113,3 +117,4 @@ Use the `provisioning-vms` skill (OpenTofu `bpg/proxmox`).
 | VMID | Name | Image | Created |
 |---|---|---|---|
 | 9000 | ubuntu-cloud-26-04 | resolute-server-cloudimg-amd64.img (raw, no guest agent) | 2026-08-29 |
+| 9001 | debian-13-cloud | debian-13-genericcloud-amd64.qcow2 on `vms1`, qemu-guest-agent baked in with virt-customize, cpu host, 20G | 2026-12-05 |

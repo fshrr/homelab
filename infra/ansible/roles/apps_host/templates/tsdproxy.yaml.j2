@@ -1,0 +1,37 @@
+# {{ ansible_managed }}
+defaultProxyProvider: default
+
+docker:
+  local:
+    host: tcp://docker-socket-proxy:2375
+    targetHostname: host.docker.internal
+    # Reach apps on their container IP over the shared `tsdproxy` network.
+    tryDockerInternalNetwork: true
+    defaultProxyProvider: default
+
+tailscale:
+  providers:
+    default:
+{% if apps_host_tsdproxy_auth == 'oauth' %}
+      clientId: "{{ apps_host_ts_oauth_client_id }}"
+      clientSecret: "{{ apps_host_ts_oauth_client_secret }}"
+{% else %}
+      # Reusable, tagged auth key (written by Ansible, mounted read-only).
+      authKeyFile: /config/authkey
+{% endif %}
+      tags: "{{ apps_host_ts_tags }}"
+      # true would delete stale devices on re-create, but needs the OAuth client to also
+      # have the devices:core write scope. Off: auth_keys scope is enough.
+      preventDuplicates: false
+  dataDir: /data/
+
+http:
+  # 0.0.0.0 so TSDProxy can proxy its own dashboard; no host port is published.
+  hostname: 0.0.0.0
+  port: 8080
+
+log:
+  level: info
+  json: false
+
+proxyAccessLog: true

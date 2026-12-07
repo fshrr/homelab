@@ -1,0 +1,16 @@
+---
+# Shared baseline for every VM: system essentials, hardening, SSH, firewall, tailnet join.
+# Import it from a purpose playbook and pass the host group:
+#
+#   - ansible.builtin.import_playbook: baseline.yml
+#     vars:
+#       baseline_hosts: apps_hosts
+- name: VM baseline
+  # Unset = matches no host, so running this file alone never touches Proxmox or anything else.
+  hosts: "{{ baseline_hosts | default('baseline_hosts_not_set') }}"
+  roles:
+    - base
+    - hardening
+    - ssh
+    - firewall
+    - { role: tailscale, tags: [tailscale] }

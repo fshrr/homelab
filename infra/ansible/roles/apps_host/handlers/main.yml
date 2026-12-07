@@ -1,0 +1,4 @@
+---
+- name: Restart sabnzbd
+  ansible.builtin.command: docker restart sabnzbd
+  changed_when: true

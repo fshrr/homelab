@@ -26,6 +26,7 @@ ansible-galaxy collection install -r requirements.yml
 | `dotfiles` | stow + clone `fshrr/dotfiles`, `install.sh <profile>`; `dotfiles_profile: skip` to disable |
 | `dev_tools` | gh, Claude Code, pinned uv and ast-grep |
 | `pve_tailscale_cert` | Proxmox hosts only: Tailscale-issued Let's Encrypt cert for pveproxy (`:8006`), staged outside pmxcfs, daily systemd timer renews it and reloads pveproxy |
+| `apps_host` | Apps VM: formats/mounts the NVMe data disks by SCSI slot, virtiofs media mount, appdata and library dirs (UID 1001; Seerr 1000), Docker networks, syncs the repo's `docker/` to `/opt/homelab/docker`, templates the arr `.env` and TSDProxy config, `docker compose up` for each stack |
 | `t3code` | pinned `npm -g t3`, system unit with `User=` ordered after tailscaled, `--tailscale-serve`, HTTPS probe |
 
 Every role has `defaults/main.yml` with role-prefixed vars. Group vars in `inventory/group_vars/all.yml` feed them via `admin_user`, `timezone`, `lan_cidr`, `ssh_port`, `tailscale_*`, `dotfiles_profile`.
@@ -69,6 +70,17 @@ ansible-playbook playbooks/claude-code.yml -e ansible_host=192.168.2.X --skip-ta
 ```
 
 The `infisical run` commands here read the project id from `.infisical.json` in this directory.
+
+### `playbooks/baseline.yml` + `playbooks/apps.yml` — Debian apps VM
+
+`baseline.yml` holds the roles every VM gets (base, hardening, ssh, firewall, tailscale); purpose playbooks import it with `baseline_hosts`. `apps.yml` adds `docker` + `apps_host` for VM 115.
+
+```bash
+infisical run --path=/tailscale -- ansible-playbook playbooks/apps.yml
+# first run only: -e ansible_host=<IP from `tofu output apps`>
+```
+
+Secrets read from the environment: `TS_AUTHKEY` (tailnet join), `TS_OAUTH_CLIENT_ID`/`TS_OAUTH_CLIENT_SECRET` (TSDProxy, preferred; without them TSDProxy uses `TS_AUTHKEY`, which must be reusable and tagged), `OPENVPN_USER`/`OPENVPN_PASSWORD` (turns on the `torrent` profile when set). Idempotent; second run reports `changed=0`.
 
 ### `playbooks/proxmox.yml` — Proxmox nodes
 

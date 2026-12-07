@@ -21,8 +21,11 @@ infisical run --path=/proxmox -- tofu apply
 | VMID | Name | File | Spec | Purpose |
 |---|---|---|---|---|
 | 113 | claude-code | `claude-code.tf` | 4 vCPU (host), 8 GB, 40 GB on `vms1` | Remote Claude Code workstation over Tailscale SSH |
+| 115 | apps | `apps.tf` (`modules/vm`) | 4 vCPU (host), 8 GB; 20 GB root, 32 GB appdata, 200 GB downloads on `vms1`; virtiofs `media` → `/guanine/media` | Arr stack, Homepage, TSDProxy |
 
-Template 9000 has no guest agent, so tofu cannot report the VM's IP. Find it on the node from the clone's MAC:
+New VMs go through `modules/vm` (see `apps.tf`); it clones a template, sets cpu `host`, `on_boot`, the guest agent and NVMe disks. Template 9001 (Debian 13) has the guest agent, so `tofu output` reports the IP.
+
+Template 9000 has no guest agent, so tofu cannot report claude-code's IP. Find it on the node from the clone's MAC:
 
 ```bash
 ssh met 'ip -4 neigh show dev vmbr0 | grep -i "$(qm config 113 | sed -n "s/.*virtio=\([^,]*\),.*/\1/p")"'

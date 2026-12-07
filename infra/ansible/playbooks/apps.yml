@@ -1,0 +1,17 @@
+---
+# Debian apps VM (VM 115, infra/tofu/apps.tf): arr stack, Homepage, TSDProxy.
+# Plan and decisions: docs/plans/apps-vm.md.
+#
+#   infisical run --path=/tailscale -- ansible-playbook playbooks/apps.yml
+#
+# First run, before the VM is on the tailnet: add -e ansible_host=<LAN IP from tofu output>.
+- name: Baseline
+  ansible.builtin.import_playbook: baseline.yml
+  vars:
+    baseline_hosts: apps_hosts
+
+- name: Configure apps host
+  hosts: apps_hosts
+  roles:
+    - docker
+    - apps_host

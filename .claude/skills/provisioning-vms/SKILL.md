@@ -111,6 +111,7 @@ resource "proxmox_virtual_environment_vm" "code_box" {
 | Wrong user / key on clone | `proxmox_cloned_vm` can't set cloud-init: fix template defaults, or switch to legacy resource with `initialization`. |
 | Plan wants to destroy/recreate on template rebuild | `source_vm_id` unchanged is fine; recreating template under a *new* VMID means updating `source_vm_id` → forces replacement. Plan clone rebuilds deliberately. |
 | Need VM's IP from tofu | `proxmox_cloned_vm` exposes no `ipv4_addresses` — use the legacy resource with a working agent, or DHCP reservation / DNS. |
+| Extra disks appear as the wrong `/dev/sdX` in the guest | The kernel doesn't enumerate in slot order (scsi2 came up as `sdb`). Address disks as `/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsiN` |
 | Linked clone refuses storage | `full = false` needs thin-capable storage shared with template; full clone anywhere. |
 | Destroy hangs on running VM | Set `stop_on_destroy = true` (both resources). |
 | VM stopped after every host reboot | Proxmox `stopall`s guests on shutdown and only restarts `onboot: 1` ones. `proxmox_cloned_vm` can't set it: `qm set <vmid> --onboot 1` (legacy resource: `on_boot = true`). |
@@ -122,4 +123,8 @@ Node `methionine`; vars `proxmox_node`, `proxmox_bridge` in `infra/tofu/variable
 
 Ansible post-provisioning: one playbook per VM group in `infra/ansible/playbooks/` (e.g. `claude-code.yml` for VM 113). No guest agent ⇒ find the DHCP IP via ping sweep + `ip neigh` on the node, then first run with `-e ansible_host=<ip>`; later runs use the MagicDNS name in `inventory/hosts.yml`.
 
-Existing tofu VMs: 113 `claude-code` (`claude-code.tf`, 4c/8G/40G on vms1).
+**New VMs use `infra/tofu/modules/vm`** (legacy resource: cpu host, `on_boot`, agent, NVMe disks, optional data disks and virtiofs). Add a `module` block, then a playbook that imports `playbooks/baseline.yml`. The module ignores `initialization`, so user/key/DHCP come from the template.
+
+Local state lives only in the main checkout (`infra/tofu/terraform.tfstate`). From a worktree: `tofu plan -state=<main checkout>/infra/tofu/terraform.tfstate`.
+
+Existing tofu VMs: 113 `claude-code` (`claude-code.tf`, `proxmox_cloned_vm`, 4c/8G/40G on vms1); 115 `apps` (`apps.tf`, module, Debian 9001, 4c/8G, 20G root + 32G appdata + 200G downloads on vms1, virtiofs `media`).

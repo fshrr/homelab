@@ -23,7 +23,7 @@ services:
     labels:
       - tsdproxy.enable=true
       - tsdproxy.name=sabnzbd
-      - tsdproxy.port.1=443/https:8081/http
+      - tsdproxy.port.1=443/https:8080/http
       - homepage.group=Download Clients
       - homepage.name=sabnzbd
       - homepage.icon=sabnzbd.png
