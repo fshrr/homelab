@@ -77,7 +77,8 @@ Three networks defined in `scripts/docker_networks.sh` must exist before deployi
 - Apps with a GUI join the external `tsdproxy` network and publish **no host ports** (Docker-published ports bypass UFW). TSDProxy reaches them on their container port.
 - Opt in with `tsdproxy.enable=true`, `tsdproxy.name=<name>`, `tsdproxy.port.1=443/https:<container port>/http`, and set `homepage.href=https://<name>.fenrir-cardassian.ts.net`.
 - qBittorrent shares Gluetun's network namespace, so its TSDProxy labels sit on `gluetun`.
-- `config/tsdproxy.yaml` is gitignored (repo-wide `**/config/` rule); it holds the Tailscale OAuth client (`tag:servers`). Copy it from `tsdproxy.yaml.example`.
+- `config/tsdproxy.yaml` is gitignored (repo-wide `**/config/` rule). On the apps VM Ansible templates it (`apps_host` role): OAuth client if set, else the reusable `TS_AUTHKEY` via `authKeyFile`.
+- TSDProxy must start after the apps it proxies. Re-creating an app while its node is logging in leaves it stuck (`state is NoState. Ignoring authkey`) until `docker restart tsdproxy`.
 
 ### Storage Conventions
 

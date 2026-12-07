@@ -1,0 +1,90 @@
+---
+# Disks come from infra/tofu/apps.tf. Referenced by SCSI slot, never /dev/sdX:
+# the kernel does not enumerate them in slot order (scsi2 showed up as sdb).
+apps_host_disks:
+  - device: /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1
+    path: /mnt/docker # every app's config (NVMe)
+  - device: /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi2
+    path: /mnt/downloads # capped NVMe scratch until the SSD pair exists
+
+# virtiofs share from proxmox_hardware_mapping_dir "media" (/guanine/media on methionine).
+apps_host_media_tag: media
+apps_host_media_path: /mnt/media
+
+# Container user. Matches PUID/PGID in docker/base.yml and the owner of /guanine/media.
+apps_host_uid: 1001
+apps_host_gid: 1001
+
+# Where the repo's docker/ tree is copied on the VM.
+apps_host_stacks_dir: /opt/homelab/docker
+
+apps_host_networks:
+  - arr
+  - docker-socket-proxy
+  - tsdproxy
+
+# Per-app config dirs under /mnt/docker. Seerr's image runs as node (UID 1000).
+apps_host_appdata:
+  - { name: radarr }
+  - { name: radarr_4k }
+  - { name: sonarr }
+  - { name: bazarr }
+  - { name: prowlarr }
+  - { name: profilarr }
+  - { name: sabnzbd }
+  - { name: seerr, owner: 1000, group: 1000 }
+  - { name: homepage }
+  - { name: tsdproxy/data, owner: 0, group: 0 }
+
+apps_host_downloads_dirs:
+  - incomplete
+  - complete
+
+# Library folders the arr containers mount. Created if missing so Docker does not make
+# them root-owned on the pool.
+apps_host_media_dirs:
+  - movies
+  - movies_4k
+  - movies_anime
+  - shows
+  - shows_anime
+
+# Stacks brought up, in order. Profiles (flaresolverr, torrent) stay off.
+# TSDProxy goes last: if an app container is re-created while TSDProxy is still logging
+# its tailnet node in, that node is left in a half-registered state ("state is NoState.
+# Ignoring authkey") and stays offline until TSDProxy restarts.
+apps_host_stacks:
+  - docker-socket-proxy
+  - homepage
+  - arr
+  - tsdproxy
+
+# TSDProxy Tailscale credentials, read from the environment:
+#   infisical run --path=/tailscale -- ansible-playbook playbooks/apps.yml
+# OAuth client (scope auth_keys, tag:servers) wins when set: it never expires.
+# Otherwise the reusable, tagged auth key the VM itself joins with (TS_AUTHKEY). Already-
+# registered app devices survive its expiry; only new apps need a fresh key.
+# Both empty = TSDProxy is not started; everything else still deploys.
+apps_host_ts_oauth_client_id: "{{ lookup('env', 'TS_OAUTH_CLIENT_ID') }}"
+apps_host_ts_oauth_client_secret: "{{ lookup('env', 'TS_OAUTH_CLIENT_SECRET') }}"
+apps_host_ts_authkey: "{{ tailscale_authkey | default(lookup('env', 'TS_AUTHKEY')) }}"
+apps_host_ts_tags: "{{ tailscale_tags | default('tag:servers') }}"
+
+# SABnzbd rejects any Host header it doesn't list. Its tailnet name for the browser, and the
+# container name for Radarr/Sonarr on the `arr` network. The default entry (the container
+# ID) changes on every re-create, so it is replaced.
+apps_host_sabnzbd_host_whitelist:
+  - sabnzbd.fenrir-cardassian.ts.net
+  - sabnzbd
+# SABnzbd only serves its UI to "local" clients, judged on X-Forwarded-For too. TSDProxy
+# forwards the tailnet client's 100.x address, so add CGNAT to the private ranges (setting
+# local_ranges replaces SABnzbd's built-in private list).
+apps_host_sabnzbd_local_ranges:
+  - 10.0.0.0/8
+  - 172.16.0.0/12
+  - 192.168.0.0/16
+  - 100.64.0.0/10
+
+# Gluetun VPN login. Empty = the torrent profile stays off.
+apps_host_openvpn_user: "{{ lookup('env', 'OPENVPN_USER') }}"
+apps_host_openvpn_password: "{{ lookup('env', 'OPENVPN_PASSWORD') }}"
