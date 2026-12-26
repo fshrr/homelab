@@ -25,6 +25,7 @@ Replace bromine, the old Docker host, with one Debian 13 VM on `methionine` that
 | arr (Radarr, Radarr 4K, Sonarr, Bazarr, Prowlarr, Profilarr, Seerr, SABnzbd, qBittorrent + Gluetun) | On | Fresh; Library Import from existing media |
 | FlareSolverr | Off (`--profile flaresolverr`) | None |
 | tsdproxy, docker-socket-proxy, homepage | On | Homepage config is in the repo (`docker/homepage/conf/`) |
+| pocketid | Later | Fresh; `data/` and `cache/` must exist as 1001:1001, `ENCRYPTION_KEY` from Infisical |
 | karakeep | Later | Copied from bromine (see below) |
 | actualbudget, omnitools, restic | Later | Fresh |
 

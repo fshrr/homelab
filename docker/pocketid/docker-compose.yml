@@ -1,0 +1,43 @@
+# Pocket ID: passkey-only OIDC provider for the other apps.
+# First run: open https://pocketid.fenrir-cardassian.ts.net right away. There is no
+# default login, and the first person to open it becomes the admin.
+#
+# Passkeys are bound to the hostname, so renaming it later invalidates them all.
+services:
+  pocket-id:
+    image: ghcr.io/pocket-id/pocket-id:v3
+    container_name: pocketid
+    # The v3 image ignores PUID/PGID and never chowns: both folders below must
+    # exist and belong to 1001:1001 before the first start.
+    user: 1001:1001
+    environment:
+      APP_URL: https://pocketid.fenrir-cardassian.ts.net
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}
+      # Subnet of the `tsdproxy` network, so the audit log shows real client IPs.
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      ANALYTICS_DISABLED: "true"
+      TZ: America/Toronto
+    volumes:
+      - /mnt/docker/pocketid/data:/app/data
+      - /mnt/docker/pocketid/cache:/app/cache
+    networks:
+      - tsdproxy
+    healthcheck:
+      test: ["CMD", "/app/pocket-id", "healthcheck"]
+      interval: 1m30s
+      timeout: 5s
+      retries: 2
+      start_period: 10s
+    restart: unless-stopped
+    labels:
+      - tsdproxy.enable=true
+      - tsdproxy.name=pocketid
+      - tsdproxy.port.1=443/https:1411/http
+      - homepage.group=Infra
+      - homepage.name=Pocket ID
+      - homepage.icon=pocket-id.png
+      - homepage.href=https://pocketid.fenrir-cardassian.ts.net
+
+networks:
+  tsdproxy:
+    external: true

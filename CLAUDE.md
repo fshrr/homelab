@@ -105,6 +105,7 @@ Homepage auto-discovers services via Docker labels through the `docker-socket-pr
 | Karakeep | `docker/karakeep/` | Bookmarks; internal `karakeep` network with Chrome + Meilisearch |
 | Actual Budget | `docker/actualbudget/` | Budgeting |
 | Omnitools | `docker/omnitools/` | Utility tools |
+| Pocket ID | `docker/pocketid/` | OIDC provider (passkeys); passkeys are bound to its hostname, don't rename it |
 | TSDProxy | `docker/tsdproxy/` | Per-app tailnet hostnames + HTTPS |
 | Homepage | `docker/homepage/` | Dashboard |
 | Docker Socket Proxy | `docker/docker-socket-proxy/` | Docker API for Homepage |
