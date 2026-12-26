@@ -27,6 +27,7 @@ ansible-galaxy collection install -r requirements.yml
 | `dev_tools` | gh, Claude Code, pinned uv and ast-grep |
 | `pve_tailscale_cert` | Proxmox hosts only: Tailscale-issued Let's Encrypt cert for pveproxy (`:8006`), staged outside pmxcfs, daily systemd timer renews it and reloads pveproxy |
 | `t3code` | pinned `npm -g t3`, system unit with `User=` ordered after tailscaled, `--tailscale-serve`, HTTPS probe |
+| `jellyfin_abyss` | [Abyss](https://github.com/AumGupta/abyss-jellyfin) theme for Jellyfin: pinned CSS imports in `branding.xml`, checksummed Spotlight banner in the web client |
 
 Every role has `defaults/main.yml` with role-prefixed vars. Group vars in `inventory/group_vars/all.yml` feed them via `admin_user`, `timezone`, `lan_cidr`, `ssh_port`, `tailscale_*`, `dotfiles_profile`.
 
@@ -77,6 +78,20 @@ Host-only roles; the VM baseline is deliberately not applied (PVE owns its netwo
 ```bash
 ansible-playbook playbooks/proxmox.yml
 ```
+
+### `playbooks/jellyfin.yml` — Jellyfin theme
+
+Installs Abyss on the Jellyfin LXC (111), as root over Tailscale SSH. No Jellyfin login or API key needed. Existing custom CSS and Home Screen Sections rows are kept.
+
+```bash
+ansible-playbook playbooks/jellyfin.yml
+```
+
+- Jellyfin restarts when the CSS changes, which cuts off active streams.
+- Re-run after every `jellyfin-web` upgrade: the package replaces `index.html`, which removes the Spotlight banner.
+- Hard-refresh the browser afterwards. Abyss needs the Dark theme (Jellyfin's default).
+- To update, bump `jellyfin_abyss_commit` and the checksums in the role defaults.
+- To remove, delete the `ABYSS THEME` block in Dashboard > Branding, then run `apt-get install --reinstall jellyfin-web` and delete `/usr/share/jellyfin/web/ui` on the LXC.
 
 ## Updating pinned tools
 

@@ -1,0 +1,97 @@
+---
+# Same result as upstream's setup.sh, without its admin password prompt: the CSS goes
+# into branding.xml directly instead of through the API. Home section order is left
+# alone because the Home Screen Sections plugin owns it.
+
+# ---------- Theme CSS ----------
+
+- name: Check that Jellyfin has a branding config
+  ansible.builtin.stat:
+    path: "{{ jellyfin_abyss_branding_file }}"
+  register: jellyfin_abyss_branding
+  failed_when: not jellyfin_abyss_branding.stat.exists
+
+# blockinfile works on whole lines; Jellyfin writes the element on one.
+- name: Put the CustomCss tags on their own lines
+  ansible.builtin.replace:
+    path: "{{ jellyfin_abyss_branding_file }}"
+    regexp: "{{ item.regexp }}"
+    replace: "{{ item.replace }}"
+  loop:
+    - { regexp: '<CustomCss\s*/>', replace: "<CustomCss>\n</CustomCss>" }
+    - { regexp: '<CustomCss>(?=[^\r\n])', replace: "<CustomCss>\n" }
+    - { regexp: '(?<=[^\s])</CustomCss>', replace: "\n</CustomCss>" }
+  loop_control:
+    label: "{{ item.regexp }}"
+  notify: Restart jellyfin
+
+# Must come first in the field: CSS ignores @import after other rules.
+- name: Add the Abyss block to the custom CSS
+  ansible.builtin.blockinfile:
+    path: "{{ jellyfin_abyss_branding_file }}"
+    insertafter: '<CustomCss>'
+    marker: "/* ABYSS THEME {mark} */"
+    marker_begin: START
+    marker_end: END
+    block: |
+      {% for sheet in jellyfin_abyss_stylesheets %}
+      @import url('https://cdn.jsdelivr.net/gh/AumGupta/abyss-jellyfin@{{ jellyfin_abyss_commit }}/{{ sheet }}');
+      {% endfor %}
+      {{ jellyfin_abyss_extra_css | replace('&', '&amp;') | replace('<', '&lt;') }}
+    validate: python3 -c 'import sys, xml.dom.minidom as m; m.parse(sys.argv[1])' %s
+    backup: true
+  notify: Restart jellyfin
+
+# ---------- Spotlight home banner ----------
+
+- name: Create the web ui directory
+  ansible.builtin.file:
+    path: "{{ jellyfin_abyss_web_dir }}/ui"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  register: jellyfin_abyss_ui_dir
+
+- name: Install Spotlight files
+  ansible.builtin.get_url:
+    url: "https://raw.githubusercontent.com/AumGupta/abyss-jellyfin/{{ jellyfin_abyss_commit }}/scripts/spotlight/{{ item.key }}"
+    dest: "{{ jellyfin_abyss_web_dir }}/ui/{{ item.key }}"
+    checksum: "sha256:{{ item.value }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ jellyfin_abyss_spotlight_files | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  # A first --check run has no directory to compare against.
+  when: not (ansible_check_mode and jellyfin_abyss_ui_dir is changed)
+
+# index.html belongs to the jellyfin-web package, so an upgrade drops this tag.
+- name: Load Spotlight from index.html
+  ansible.builtin.replace:
+    path: "{{ jellyfin_abyss_web_dir }}/index.html"
+    regexp: '(?<!data-abyss-spotlight></script>)</body>'
+    replace: '<script src="ui/spotlight-loader.js" data-abyss-spotlight></script></body>'
+
+# ---------- Verify ----------
+
+- name: Apply pending restart
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for Jellyfin to serve the theme CSS
+  ansible.builtin.uri:
+    url: "{{ jellyfin_abyss_url }}/Branding/Configuration"
+  register: jellyfin_abyss_probe
+  until: jellyfin_abyss_commit in (jellyfin_abyss_probe.json | default({})).CustomCss | default('', true)
+  retries: 24
+  delay: 5
+  when: not ansible_check_mode
+
+- name: Check that Jellyfin serves the Spotlight loader tag
+  ansible.builtin.uri:
+    url: "{{ jellyfin_abyss_url }}/web/index.html"
+    return_content: true
+  register: jellyfin_abyss_index
+  failed_when: "'data-abyss-spotlight' not in jellyfin_abyss_index.content | default('')"
+  when: not ansible_check_mode

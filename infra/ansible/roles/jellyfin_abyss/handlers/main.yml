@@ -1,0 +1,6 @@
+---
+# Jellyfin only reads branding.xml at startup.
+- name: Restart jellyfin
+  ansible.builtin.systemd_service:
+    name: jellyfin
+    state: restarted

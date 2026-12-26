@@ -1,0 +1,9 @@
+---
+# Jellyfin LXC (111). Installed by hand before Ansible, so only the theme is managed here;
+# the VM baseline is not applied.
+- name: Configure Jellyfin
+  hosts: jellyfin
+  # Already root over Tailscale SSH.
+  become: false
+  roles:
+    - jellyfin_abyss

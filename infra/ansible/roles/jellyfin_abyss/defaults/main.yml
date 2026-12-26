@@ -1,0 +1,21 @@
+---
+# Abyss theme: https://github.com/AumGupta/abyss-jellyfin
+# Pinned to a main commit, not v1.2.3: main carries the Jellyfin 12 fixes since that
+# release. Bump the commit and the checksums together.
+jellyfin_abyss_commit: bd6362a08a4a67c07cee1c2de91764549fc12d28
+jellyfin_abyss_spotlight_files:
+  spotlight.html: 439c702854fe9d0a37e6170449c9a3730d5def4c9dcb7fd25fa68eb2265f2440
+  spotlight.css: f1f7da09ca1cece062221115d15e7002dea7148a65ddf72ab3c5e95aeb4faded
+  spotlight-loader.js: aa0b2a36bfbe4357f38dd77de1fc45ae34e834b31060f6a572cda4da9c2ab074
+
+# Stylesheets, in import order. abyss-je.css adapts the Jellyfin Enhanced plugin.
+jellyfin_abyss_stylesheets:
+  - abyss.css
+  - styles/abyss-je.css
+
+# Extra CSS after the imports, e.g. ":root { --abyss-accent: 100, 160, 255; }"
+jellyfin_abyss_extra_css: ""
+
+jellyfin_abyss_web_dir: /usr/share/jellyfin/web
+jellyfin_abyss_branding_file: /etc/jellyfin/branding.xml
+jellyfin_abyss_url: http://127.0.0.1:8096
