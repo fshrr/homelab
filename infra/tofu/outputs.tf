@@ -1,8 +1,8 @@
-output "claude_code" {
-  description = "Claude Code workstation VM"
+output "codebench01" {
+  description = "Claude Code + Codex workstation VM (cb01)"
   value = {
-    name  = proxmox_cloned_vm.claude_code.name
-    vm_id = proxmox_cloned_vm.claude_code.id
-    node  = proxmox_cloned_vm.claude_code.node_name
+    name  = proxmox_cloned_vm.codebench01.name
+    vm_id = proxmox_cloned_vm.codebench01.id
+    node  = proxmox_cloned_vm.codebench01.node_name
   }
 }

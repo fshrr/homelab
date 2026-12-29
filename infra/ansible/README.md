@@ -24,7 +24,7 @@ ansible-galaxy collection install -r requirements.yml
 | `terminal` | zsh, tmux, pinned oh-my-posh and zinit, zsh as login shell |
 | `cli` | neovim, fzf, zoxide, eza, fd, ripgrep, lazygit, git-delta, pinned yazi; previewers behind `cli_yazi_previews` |
 | `dotfiles` | stow + clone `fshrr/dotfiles`, `install.sh <profile>`; `dotfiles_profile: skip` to disable |
-| `dev_tools` | gh, Claude Code, pinned uv and ast-grep |
+| `dev_tools` | gh, Claude Code, pinned uv and ast-grep; Codex behind `dev_tools_install_codex` (on for `codebench`) |
 | `pve_tailscale_cert` | Proxmox hosts only: Tailscale-issued Let's Encrypt cert for pveproxy (`:8006`), staged outside pmxcfs, daily systemd timer renews it and reloads pveproxy |
 | `t3code` | pinned `npm -g t3`, system unit with `User=` ordered after tailscaled, `--tailscale-serve`, HTTPS probe |
 
@@ -50,22 +50,28 @@ infisical run --path=/tailscale -- ansible-playbook playbooks/t3code.yml
 
 Idempotent; second run reports `changed=0`.
 
-### `playbooks/claude-code.yml` — Claude Code workstation
+### `playbooks/codebench.yml` — codebench01 (cb01), Claude Code + Codex workstation
 
-Same baseline as t3code without the `t3code` role: a hardened Ubuntu VM you SSH into over Tailscale to run Claude Code. VM 113 is created by `infra/tofu/claude-code.tf`. Prereqs are the same as t3code (Tailscale OAuth key in Infisical at `/tailscale`, ACL `ssh` section for `tag:servers`).
+Same baseline as t3code without the `t3code` role: a hardened Ubuntu VM you SSH into over Tailscale to run Claude Code and Codex. VM 113 is created by `infra/tofu/codebench01.tf`. Prereqs are the same as t3code (Tailscale OAuth key in Infisical at `/tailscale`, ACL `ssh` section for `tag:servers`).
 
 First run, before the VM is on the tailnet, point Ansible at its DHCP address:
 
 ```bash
-infisical run --path=/tailscale -- ansible-playbook playbooks/claude-code.yml -e ansible_host=192.168.2.X
+infisical run --path=/tailscale -- ansible-playbook playbooks/codebench.yml -e ansible_host=192.168.2.X
 ```
 
-Afterwards the MagicDNS name in `inventory/hosts.yml` works and the flag can be dropped. Then `claude auth login` and `gh auth login` on the box.
+Afterwards the MagicDNS name in `inventory/hosts.yml` works and the flag can be dropped. Then `claude auth login`, `codex login --device-auth` and `gh auth login` on the box.
+
+Install or repair only Codex:
+
+```bash
+ansible-playbook playbooks/codebench.yml --tags codex
+```
 
 If `/tailscale` does not exist yet in Infisical, everything except the tailnet join can be applied first and the role re-run later:
 
 ```bash
-ansible-playbook playbooks/claude-code.yml -e ansible_host=192.168.2.X --skip-tags tailscale
+ansible-playbook playbooks/codebench.yml -e ansible_host=192.168.2.X --skip-tags tailscale
 ```
 
 The `infisical run` commands here read the project id from `.infisical.json` in this directory.
@@ -92,11 +98,11 @@ curl -sLo ag.zip https://github.com/ast-grep/ast-grep/releases/download/<ver>/ap
 
 pnpm is pinned by npm version only; the registry checks package integrity.
 
-Claude Code is unpinned on purpose (self-updating).
+Claude Code is unpinned on purpose (self-updating). Codex is unpinned too; run `codex update` on the box.
 
 ## Manual steps
 
-`claude auth login`, `gh auth login`, `t3 pair --tailscale`.
+`claude auth login`, `codex login --device-auth` (codebench01), `gh auth login`, `t3 pair --tailscale`.
 
 Service management on the VM:
 

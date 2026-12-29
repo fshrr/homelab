@@ -63,7 +63,7 @@ The rsync needs SSH from methionine to the VM. If that's not set up, rsync to th
 - [ ] Apps VM with a data disk
 
 ### Task 3: Ansible
-- [ ] `baseline.yml`; refactor `t3code.yml` and `claude-code.yml` onto it
+- [ ] `baseline.yml`; refactor `t3code.yml` and `codebench.yml` onto it
 - [ ] `apps.yml`: docker networks, `/mnt/docker` data disk, media mounts, appdata dirs and ownership (Seerr 1000:1000), arr `.env` and `tsdproxy.yaml` templated from Infisical, `docker compose up` for the arr + infra stacks
 - [ ] Retire `scripts/vm_deb_start.sh` and `scripts/docker_networks.sh`
 

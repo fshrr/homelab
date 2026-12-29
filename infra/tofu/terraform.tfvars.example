@@ -8,4 +8,4 @@
 #   vm_datastore         = "vms1"
 #   cloud_template_vm_id = 9000
 #
-# The VMs themselves (VMID, sizing) are defined directly in *.tf (e.g. claude-code.tf).
+# The VMs themselves (VMID, sizing) are defined directly in *.tf (e.g. codebench01.tf).
