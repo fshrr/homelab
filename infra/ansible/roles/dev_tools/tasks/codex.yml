@@ -1,0 +1,40 @@
+---
+- name: Check for existing Codex install
+  ansible.builtin.stat:
+    path: "{{ dev_tools_home }}/.local/bin/codex"
+  register: dev_tools_codex_bin
+
+# Unpinned like Claude Code: Ansible installs it once, `codex update` moves it forward.
+# The installer verifies the release's sha256 itself.
+- name: Install Codex
+  when: not dev_tools_codex_bin.stat.exists
+  become: true
+  become_user: "{{ dev_tools_user }}"
+  block:
+    - name: Download Codex installer
+      ansible.builtin.get_url:
+        url: https://chatgpt.com/codex/install.sh
+        dest: "{{ dev_tools_home }}/.codex-install.sh"
+        mode: "0755"
+
+    # ~/.local/bin must be on PATH here, or the installer appends to the shell profile,
+    # which is a symlink into the dotfiles repo.
+    - name: Run Codex standalone installer
+      ansible.builtin.command: "{{ dev_tools_home }}/.codex-install.sh"
+      args:
+        creates: "{{ dev_tools_home }}/.local/bin/codex"
+      environment:
+        CODEX_NON_INTERACTIVE: "1"
+        PATH: "{{ dev_tools_home }}/.local/bin:/usr/local/bin:/usr/bin:/bin"
+  always:
+    - name: Remove Codex installer script
+      ansible.builtin.file:
+        path: "{{ dev_tools_home }}/.codex-install.sh"
+        state: absent
+
+- name: Expose codex on the system PATH
+  ansible.builtin.file:
+    src: "{{ dev_tools_home }}/.local/bin/codex"
+    dest: /usr/local/bin/codex
+    state: link
+    force: true

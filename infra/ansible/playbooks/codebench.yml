@@ -1,9 +1,10 @@
 ---
-# Remote Claude Code workstation (Proxmox VM 113, created by infra/tofu/claude-code.tf).
+# codebench01 / cb01: remote Claude Code + Codex workstation (Proxmox VM 113, created by
+# infra/tofu/codebench01.tf).
 # Same hardened dev baseline as t3code, minus the t3 service: the user SSHes in over
-# Tailscale and runs `claude` interactively or via `claude --remote`-style tooling.
-- name: Configure Claude Code workstation VM
-  hosts: claude_code
+# Tailscale and runs `claude` or `codex`. Codex is enabled in group_vars/codebench.yml.
+- name: Configure codebench workstation VM
+  hosts: codebench
   roles:
     - base
     - hardening

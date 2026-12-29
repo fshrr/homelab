@@ -120,6 +120,6 @@ resource "proxmox_virtual_environment_vm" "code_box" {
 
 Node `methionine`; vars `proxmox_node`, `proxmox_bridge` in `infra/tofu/variables.tf`. VMIDs: 9000–9099 templates (registry in proxmox-cloud-template skill), 100–199 VMs. Current template 9000 (`ubuntu-cloud-26-04`) has **no guest agent** — agent-dependent features fail until it's rebuilt.
 
-Ansible post-provisioning: one playbook per VM group in `infra/ansible/playbooks/` (e.g. `claude-code.yml` for VM 113). No guest agent ⇒ find the DHCP IP via ping sweep + `ip neigh` on the node, then first run with `-e ansible_host=<ip>`; later runs use the MagicDNS name in `inventory/hosts.yml`.
+Ansible post-provisioning: one playbook per VM group in `infra/ansible/playbooks/` (e.g. `codebench.yml` for VM 113). No guest agent ⇒ find the DHCP IP via ping sweep + `ip neigh` on the node, then first run with `-e ansible_host=<ip>`; later runs use the MagicDNS name in `inventory/hosts.yml`.
 
-Existing tofu VMs: 113 `claude-code` (`claude-code.tf`, 4c/8G/40G on vms1).
+Existing tofu VMs: 113 `codebench01` / `cb01` (`codebench01.tf`, 4c/8G/40G on vms1).

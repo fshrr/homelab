@@ -4,6 +4,7 @@ dev_tools_home: "/home/{{ dev_tools_user }}"
 
 dev_tools_install_gh: true
 dev_tools_install_claude_code: true
+dev_tools_install_codex: false
 
 # Pinned GitHub releases. Bump version + sha256 together.
 # uv: hash from the release's .sha256 asset. ast-grep: no checksum asset; computed once from the zip.

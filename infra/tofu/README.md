@@ -20,7 +20,7 @@ infisical run --path=/proxmox -- tofu apply
 
 | VMID | Name | File | Spec | Purpose |
 |---|---|---|---|---|
-| 113 | claude-code | `claude-code.tf` | 4 vCPU (host), 8 GB, 40 GB on `vms1` | Remote Claude Code workstation over Tailscale SSH |
+| 113 | codebench01 (`cb01`) | `codebench01.tf` | 4 vCPU (host), 8 GB, 40 GB on `vms1` | Remote Claude Code + Codex workstation over Tailscale SSH |
 
 Template 9000 has no guest agent, so tofu cannot report the VM's IP. Find it on the node from the clone's MAC:
 

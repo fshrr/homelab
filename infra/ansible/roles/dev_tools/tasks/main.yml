@@ -9,3 +9,9 @@
 - name: Claude Code
   ansible.builtin.include_tasks: claude.yml
   when: dev_tools_install_claude_code | bool
+
+# Imported, not included, so `--tags codex` reaches the tasks inside.
+- name: Codex
+  ansible.builtin.import_tasks: codex.yml
+  when: dev_tools_install_codex | bool
+  tags: [codex]

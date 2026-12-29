@@ -1,0 +1,3 @@
+---
+# Codex runs next to Claude Code here; other dev_tools hosts leave it off.
+dev_tools_install_codex: true
