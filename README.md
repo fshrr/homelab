@@ -89,6 +89,7 @@ homelab/
 | Karakeep | Bookmark manager | Docker |
 | Actual Budget | Budgeting app | Docker |
 | Omnitools | Utility tools | Docker |
+| Pocket ID | Passkey-only OIDC provider (SSO) | Docker |
 | TSDProxy | Each app gets its own tailnet hostname with HTTPS | Docker |
 | Homepage | Dashboard — auto-discovers via Docker labels | Docker |
 | Docker Socket Proxy | Read-only Docker API for Homepage and TSDProxy | Docker |
